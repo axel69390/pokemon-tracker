@@ -1,9 +1,9 @@
 // CardVault (store edition): 14-day free trial from the first launch, then a Google Play subscription.
 // Purchases go through the Digital Goods API + Payment Request inside the Android app (Trusted Web
 // Activity). In a regular browser the subscription cannot be bought: the paywall points to the Android app.
-import { IS_STORE } from './edition.js?v=2.4.10-202611242132';
-import { openSheet, toast, icon, esc, today } from './ui.js?v=2.4.10-202611242132';
-import { isEn } from './i18n.js?v=2.4.10-202611242132';
+import { IS_STORE } from './edition.js?v=2.4.10-202611302226';
+import { openSheet, toast, icon, esc, today } from './ui.js?v=2.4.10-202611302226';
+import { isEn } from './i18n.js?v=2.4.10-202611302226';
 
 export const TRIAL_DAYS = 14;
 const PLAY = 'https://play.google.com/billing';
@@ -21,7 +21,10 @@ const K_FIRST = 'cv.firstRun';
 const K_PREMIUM = 'cv.premium';
 const K_VIP = 'cv.vip';
 // Free-for-life access codes (given by hand to friends). Only SHA-256 fingerprints are stored here.
-const VIP_HASHES = ['27ea27640d0e725606f2596b0ad37cc39dadcd18fb9f2c11aef14dd0f8140d51'];
+const VIP_HASHES = [
+  '27ea27640d0e725606f2596b0ad37cc39dadcd18fb9f2c11aef14dd0f8140d51', // Randdy
+  'd120564ad485c29813ddade5d7a6ba217aba138e88c66b50a38688c9a82f662e', // copain (2026-11-30)
+];
 const ls = {
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
