@@ -1,0 +1,16 @@
+name: Diag cotes (temporaire)
+on:
+  push:
+    branches: [claude/project-thread-79f3ya]
+    paths: [diag/sold.py]
+permissions:
+  contents: write
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 diag/sold.py
+      - run: |
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          git add diag/ && git commit -m "diag dump" && git push origin HEAD:claude/project-thread-79f3ya
