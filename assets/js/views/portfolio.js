@@ -93,8 +93,9 @@ export function render(main) {
     if ('refresh' in t.dataset && !refreshing) {
       refreshing = true;
       render(main);
-      toast(settings.isServer() ? 'Mise à jour des cotes lancée (environ 1 minute)' : 'Mise à jour des cotes…');
-      (settings.isServer() ? refreshPrices() : Promise.all([refreshSealedPrices({ force: true }), refreshLocalPrices({ force: true })]).then((x) => x[1]))
+      toast('Mise à jour des cotes…');
+      // Cotes are set by the app only (GitHub index + Cardmarket), in server mode too (Dec 2026).
+      Promise.all([refreshSealedPrices({ force: true }), refreshLocalPrices({ force: true })]).then((x) => x[1])
         .then((r) => r && toast(`Cotes à jour : ${r.updated} carte${r.updated > 1 ? 's' : ''}${r.pending ? `, ${r.pending} à valider` : ''}`))
         .catch((err) => toast(err.message, { error: true }))
         .finally(() => { refreshing = false; const m = document.querySelector('main.view'); if (m && location.hash.replace('#', '').replace('/', '') === '') render(m); });

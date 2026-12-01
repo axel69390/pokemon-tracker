@@ -684,7 +684,9 @@ export function openForm(kind, existing = null, prefill = {}, { photoData = null
         // Fetch the market price right away so the value shows up instead of waiting for the daily refresh.
         // Personal-server edition: ask the server for GCC / market prices now instead of waiting for the night run.
         if (settings.isServer()) {
-          if (isCard) { toast('Cote en cours de récupération…'); refreshPrices().catch(() => {}); }
+          // Raw cards: Cardmarket cote computed by the app (it alone sets the cotes); graded cards: GCC through the server.
+          if (isCard && created.tcgdexId && (!created.grader || created.grader === 'raw')) refreshLocalPrices({ only: [created.id] }).catch(() => {});
+          else if (isCard) { toast('Cote en cours de récupération…'); refreshPrices().catch(() => {}); }
           else if (created.tcgplayerId) refreshSealedPrices({ only: [created.id] }).then((r) => { if (!(r && r.updated)) quickGccValue(created.id, { notify: true }); }).catch(() => quickGccValue(created.id, { notify: true })); else quickGccValue(created.id, { notify: true });
         }
         else if (isCard && created.tcgdexId) refreshLocalPrices({ only: [created.id] }).catch(() => {});
