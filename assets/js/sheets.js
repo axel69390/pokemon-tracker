@@ -3,18 +3,18 @@ import {
   store, find, addAsset, updateAsset, removeAsset, priceModeOf, sellAsset, deleteSale, savePhoto, photoUrl, imageOf, officialImage, setProgress, removeSet,
   worthOf, gainOf, gainPct, costOf, unitCost, unitValue, qtyOf, hasValue, salesSummary, saleRevenue, salePnl,
   refreshLocalPrices, refreshSealedPrices, refreshPrices, sealedMarketRow, refreshFrPrices, setFrValue, isFrRaw,
-} from './store.js?v=2.4.10-202612011219';
-import { EBAY_API } from './edition.js?v=2.4.10-202612011219';
-import { ebayListings, sameEdition, EST_MIN_VALUE } from './ebay.js?v=2.4.10-202612011219';
+} from './store.js?v=2.4.10-202612011331';
+import { EBAY_API } from './edition.js?v=2.4.10-202612011331';
+import { ebayListings, sameEdition, EST_MIN_VALUE } from './ebay.js?v=2.4.10-202612011331';
 import {
   esc, phCard, money, signed, pct, pill, icon, flag, dateFr, today, toast, openSheet, confirmSheet, lightbox, resizeImage, pickImage,
   LANGS, GRADERS, CONDITIONS, CATEGORIES, CATEGORY_ICON, gradeLabel, trend, attachSuggest,
-} from './ui.js?v=2.4.10-202612011219';
-import { searchSealed, sealedImage, sealedPrefill } from './sealed.js?v=2.4.10-202612011219';
-import { getCard, getSetCards, searchCards, printedNumber, cleanSetName, priceVariants, links, tcgLang, cardImage, server, cmCote, CM_SRC } from './api.js?v=2.4.10-202612011219';
-import { settings } from './settings.js?v=2.4.10-202612011219';
-import { requireAccess } from './billing.js?v=2.4.10-202612011219';
-import { renderChart } from './chart.js?v=2.4.10-202612011219';
+} from './ui.js?v=2.4.10-202612011331';
+import { searchSealed, sealedImage, sealedPrefill } from './sealed.js?v=2.4.10-202612011331';
+import { getCard, getSetCards, searchCards, printedNumber, cleanSetName, priceVariants, links, tcgLang, cardImage, server, cmCote, CM_SRC } from './api.js?v=2.4.10-202612011331';
+import { settings } from './settings.js?v=2.4.10-202612011331';
+import { requireAccess } from './billing.js?v=2.4.10-202612011331';
+import { renderChart } from './chart.js?v=2.4.10-202612011331';
 
 const PLATFORMS = ['Vinted', 'eBay', 'Cardmarket', 'Leboncoin', 'Main propre', 'Autre'];
 const VARIANTS = ['Normale', 'Holo', 'Reverse', '1ère édition', 'Shadowless', 'Promo', 'Alternative', 'Full Art', 'Gold'];
@@ -365,7 +365,7 @@ export function openDetail(kind, id) {
         : mode === 'cm' ? 'Cote Cardmarket : mise à jour chaque nuit'
         : mode === 'auto' ? 'Cote automatique : mise à jour chaque nuit' : 'Cote manuelle');
     }
-    if ('invest' in t.dataset) import('./views/invest.js?v=2.4.10-202612011219').then((mod) => mod.openInvest(kind, id));
+    if ('invest' in t.dataset) import('./views/invest.js?v=2.4.10-202612011331').then((mod) => mod.openInvest(kind, id));
     if (t.dataset.pending) {
       const pv = a.pendingValue;
       if (t.dataset.pending === 'apply') updateAsset(kind, id, { value: pv.v, valueSource: pv.src, pendingValue: null });
@@ -813,7 +813,7 @@ function indexPanel(a, m, histRange, { withInvest = true, withUse = true } = {})
   const CONF = ['Faible', 'Moyenne', 'Bonne', 'Haute'];
   const s = m.srcs || {};
   const dropped = m.drop || [];
-  const srcRow = [['c', 'Cardmarket (prix moyen, toutes langues)'], ['g', 'Graded Card Center (ventes FR)'], ['e', 'eBay France (annonces en cours)']]
+  const srcRow = [['c', 'Cardmarket (toutes langues)'], ['g', 'Graded Card Center (ventes FR)'], ['e', 'eBay France (annonces en cours)']]
     .filter(([k]) => s[k] != null)
     .map(([k, l]) => `<div class="row" style="padding:8px 0"><span class="main"><b style="font-weight:600">${l}</b>${dropped.includes(k) ? '<small>Écartée : trop éloignée des autres</small>' : ''}</span><span class="end num">${money(s[k])}</span></div>`).join('');
   const t = m.t30 != null ? m.t30 : null;

@@ -7,8 +7,8 @@ Sources (all optional per product):
 
 Method:
   1. Values under a floor per category (a code card, sleeves, an empty box) are ignored.
-  2. Cardmarket "Prix moyen" is the reference when Cardmarket has the product (the lower of it and the trend when the
-     two disagree by more than 50 %); the French market (GCC with 3+ sales and eBay with 5+ listings agreeing) only
+  2. Cardmarket is the reference when it has the product: the lower of the average sale price and the trend, brought
+     halfway down to the cheapest current offer when that offer is not 40 % below (an odd listing); the French market (GCC with 3+ sales and eBay with 5+ listings agreeing) only
      raises the confidence.
   3. Otherwise the index is the weighted geometric mean of GCC (recency-weighted median of the sales of the last
      120 days, weight growing with the number of sales) and eBay France.
@@ -146,12 +146,13 @@ def cm_value(cm, floor):
     avg = cm[5] if len(cm) > 5 and cm[5] and cm[5] >= floor else None
     trend = cm[0] if cm[0] and cm[0] >= floor else None
     low = cm[3] if len(cm) > 3 and cm[3] and cm[3] >= floor else None
-    if avg and trend and max(avg, trend) / min(avg, trend) > 1.5:
-        v = min(avg, trend)
-    else:
-        v = avg or trend
+    v = min(avg, trend) if avg and trend else (avg or trend)
     if v and low and v > 3 * low:
         return None
+    if v and low and 0.6 * v <= low < v:
+        # Sealed products sell below their average price as soon as cheaper offers appear (recent sets in particular):
+        # midpoint between the average sale price and the cheapest current offer, what a buyer pays today.
+        v = (v + low) / 2
     return float(v) if v else None
 
 
