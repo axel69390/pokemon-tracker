@@ -393,7 +393,7 @@ export function removeSet(id) {
    automatic mode take the trend as their value (swings > 40 % are proposed for review instead). */
 // Cardmarket cote x 1.25 (test asked by the owner, Dec 2026). 1 = off.
 const CM_UPLIFT = 1.25;
-const LOCAL_RUN_KEY = NS + '.localPriceRun.cote125s';   // renamed with CM_UPLIFT (Dec 2026) so the test applies at once
+const LOCAL_RUN_KEY = NS + '.localPriceRun.avg30x125';   // renamed with CM_UPLIFT (Dec 2026) so the test applies at once
 export async function refreshLocalPrices({ force = false, only = null } = {}) {
   if (!hasAccess()) return null;
   let vm = null;
@@ -447,7 +447,9 @@ export async function refreshLocalPrices({ force = false, only = null } = {}) {
     // are never touched, except when no value was ever entered (nothing of the user's to overwrite).
     // Test (Dec 2026): Cardmarket cote raised by CM_UPLIFT (French market above EU prices). The app is the only one
     // to set the cotes, in server mode too (owner's choice, Dec 2026: the server's own night price job is turned off).
-    const avg = whole(r2(cmCote(cm) * CM_UPLIFT));
+    // Base (owner's choice, Dec 2026): Cardmarket 30-day average, stable; the median cote when it is missing.
+    const base = cm.avg30 > 0 ? cm.avg30 : cmCote(cm);
+    const avg = whole(r2(base * CM_UPLIFT));
     // Cote France cards keep the Cardmarket cote until eBay France has enough listings to price them.
     const mode = priceModeOf('card', c);
     const frWaiting = mode === 'fr' && !String(c.valueSource || '').startsWith('eBay France');
