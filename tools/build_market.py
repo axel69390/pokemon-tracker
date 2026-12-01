@@ -34,6 +34,8 @@ HALF_LIFE = 10.0
 MAX_DAILY_MOVE = 0.10
 # Test (Dec 2026, asked by the owner): Cardmarket prices raised by 25 % (French market above EU prices). 1.0 = off.
 CM_UPLIFT = 1.25
+# Owner's choice (Dec 2026): eBay France listings in progress are the cote when there are enough of them.
+EBAY_FIRST = True
 
 
 def load(name):
@@ -138,14 +140,19 @@ def history(est, today_str, index, prev_h=None):
     return [weeks[k] for k in sorted(weeks)][-60:]
 
 
-def build_row(p, g_sales, cm, tcg_usd, fx, prev, today):
+def build_row(p, g_sales, cm, tcg_usd, fx, prev, today, ebay_n=0):
     today_str = today.isoformat()
     est = gcc_estimate(g_sales, today) if g_sales else None
     cm_avg = cm[5] if cm and len(cm) > 5 and cm[5] and cm[5] > 0 else None
     if cm_avg and not (len(cm) > 3 and cm[3] and cm_avg > 3 * cm[3]):
         cm_avg *= CM_UPLIFT
-        # Cardmarket average sale price ("Prix moyen") is the reference whenever Cardmarket has the product: no blend.
-        row = {'v': whole(cm_avg), 'c': 3, 's': {'c': r2(cm_avg)}}
+        # Owner's choice (Dec 2026): eBay France listings in progress first (30th percentile of the fixed prices, 5+
+        # listings), when they stay within [0.6, 2] x the Cardmarket value (further away: another product matched); else
+        # Cardmarket average sale price ("Prix moyen") x CM_UPLIFT.
+        v = cm_avg
+        if EBAY_FIRST and tcg_usd and ebay_n >= 5 and cm_avg * 0.6 <= tcg_usd * fx <= cm_avg * 2:
+            v = tcg_usd * fx
+        row = {'v': whole(v), 'c': 3, 's': {'c': r2(cm_avg)}}
         if est:
             row['s']['g'] = r2(est['v'])
             row['n'] = est['n30']
@@ -155,7 +162,7 @@ def build_row(p, g_sales, cm, tcg_usd, fx, prev, today):
         ch = change30(est, cm)
         if ch is not None and abs(ch) < 5:
             row['t'] = round(ch, 4)
-        row['h'] = history(None, today_str, cm_avg, prev.get('h') if prev else None)
+        row['h'] = history(None, today_str, v, prev.get('h') if prev else None)
         return row
     srcs = {}                                     # key -> (value, weight)
     if est:
@@ -248,7 +255,7 @@ def main():
         prev = dict(old.get('p', {}).get(pid) or {})
         prev['_age'] = old_age if old_age > 0 else 99      # same-day rerun: no smoothing against itself
         t = tcg.get(pid)
-        row = build_row(p, g[1] if g else None, cm.get(pid), t[0] if t else None, fx, prev, today)
+        row = build_row(p, g[1] if g else None, cm.get(pid), t[0] if t else None, fx, prev, today, (t[1] if t and len(t) > 1 else 0) or 0)
         if row:
             rows[pid] = row
     if not rows:
