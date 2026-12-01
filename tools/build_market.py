@@ -1,37 +1,41 @@
-#!/usr/bin/env python3
 """Builds assets/data/sealed-market.json: the price index of every sealed product, read by the store edition.
 
 Sources (all optional per product):
-  g  GCC       real sales on Graded Card Center, French market          (assets/data/sealed-gcc.json)
-  c  Cardmarket trend price, EU, every language                         (assets/data/sealed-cm.json)
-  t  TCGplayer  US market price converted to euros (weak: low weight)   (assets/data/sealed-prices.json)
+  c  Cardmarket average sale price, EU, every language                  (assets/data/sealed-cm.json)
+  g  GCC        real sales on Graded Card Center, French market         (assets/data/sealed-gcc.json)
+  e  eBay France asking prices of active listings                       (assets/data/sealed-ebay.json)
 
-Method (inspired by what serious price indexes do, deliberately simple):
-  1. GCC sales of the last 120 days are weighted by recency (half-life 21 days); sales 3x above or below the weighted
-     median are dropped as unreliable; the source value is the weighted median of what is left.
-  2. Each source gets a weight (GCC grows with the number of sales, Cardmarket 1, TCGplayer 0.25). A source more than
-     3x away from the reference (GCC with 5+ sales, else Cardmarket, else the weighted median) is dropped.
-  3. The index is the weighted geometric mean of the remaining sources.
-  4. It moves at most 10 % per day compared with the previous run (isolated signals cannot cause sharp jumps).
-  5. Confidence: 3 high (GCC with 5+ sales and Cardmarket agree within 25 %), 2 good (a solid source, or two that
-     disagree), 1 medium (few sales), 0 low (TCGplayer only, or one or two sales).
+Method:
+  1. Values under a floor per category (a code card, sleeves, an empty box) are ignored.
+  2. Cardmarket "Prix moyen" is the reference when Cardmarket has the product (the lower of it and the trend when the
+     two disagree by more than 50 %); the French market (GCC with 3+ sales and eBay with 5+ listings agreeing) only
+     raises the confidence.
+  3. Otherwise the index is the weighted geometric mean of GCC (recency-weighted median of the sales of the last
+     120 days, weight growing with the number of sales) and eBay France.
+  4. Smoothing: the published cote is the median of the last 5 daily raw values (r), so one odd day cannot move it.
+  5. Confidence: 3 high (Cardmarket confirmed by the French market), 2 good, 1 medium (few sales); a product known
+     only by one or two GCC sales gets no cote.
 
-Row: {v: index, c: confidence, s: {g, c, t}: each source value, x: dropped sources, n: GCC sales (last 30 days),
-      t: 30-day change, l: [date, price] of the last GCC sale, h: [[date, price], ...] weekly history}.
+Row: {v: index, c: confidence, s: {c, g, e}: each source value, x: dropped sources, n: GCC sales (last 30 days),
+      t: 30-day change, l: [date, price] of the last GCC sale, r: last raw values, rd: date of the last one,
+      h: [[date, price], ...] weekly history of the index}.
 """
 import json
 import math
 import sys
-import time
 import urllib.request
 from collections import defaultdict
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'assets/data'
 HALF_LIFE = 10.0
-MAX_DAILY_MOVE = 0.10
+SMOOTH_DAYS = 5
+FILE_VERSION = 3      # v3 (Dec 2026): history and smoothing restarted after the matching fixes
+# Below these prices a value is not the sealed product (a code card, sleeves, an empty box, a single booster...).
+FLOOR = {'Booster': 2, 'Blister': 4, 'Duo Pack': 8, 'Tripack': 10, 'Deck': 6, 'Pokébox': 8, 'Coffret': 10, 'Bundle': 15,
+         'Valisette': 15, 'ETB': 30, 'Display': 60, 'UPC': 60}
 
 
 def load(name):
@@ -105,20 +109,23 @@ def gcc_estimate(sales, today):
             'last': [kept_desc[0][1], r2(kept_desc[0][2])], 'kept': kept}
 
 
-def change30(est, cm):
-    """30-day change: recent GCC sales vs the 30-90 days before, else Cardmarket trend vs its 30-day average."""
+def change30(est, h, today):
+    """30-day change: the index 4-5 weeks ago (history) vs today, else recent GCC sales vs the 30-90 days before."""
+    if h and len(h) >= 2:
+        cut = (today - timedelta(days=28)).isoformat()
+        old = [p for d, p in h[:-1] if d <= cut and p]
+        if old and h[-1][1]:
+            return h[-1][1] / old[-1] - 1
     if est:
         recent = [p for a, _, p in est['kept'] if a <= 30]
         before = [p for a, _, p in est['kept'] if 30 < a <= 90]
         if len(recent) >= 2 and len(before) >= 2:
             return median(recent) / median(before) - 1
-    if cm and cm[0] and cm[2]:
-        return cm[0] / cm[2] - 1
     return None
 
 
-def history(est, today_str, index, prev_h=None):
-    """Weekly points (oldest first): previous history kept, weekly medians of the kept GCC sales, today's index."""
+def history(today_str, index, prev_h=None):
+    """Weekly points (oldest first): the previous points of the index, then today's (last value of each week)."""
     weeks = {}
     wk = lambda d: date.fromisoformat(d) - timedelta(days=date.fromisoformat(d).weekday())
     for d, v in (prev_h or []):
@@ -126,99 +133,112 @@ def history(est, today_str, index, prev_h=None):
             weeks[wk(d)] = [d, v]
         except Exception:
             pass
-    if est:
-        by_week = defaultdict(list)
-        for _, d, p in est['kept']:
-            by_week[wk(d)].append((d, p))
-        for monday, items in by_week.items():
-            weeks[monday] = [max(d for d, _ in items), r2(median([p for _, p in items]))]
     weeks[wk(today_str)] = [today_str, r2(index)]
     return [weeks[k] for k in sorted(weeks)][-60:]
 
 
-def build_row(p, g_sales, cm, tcg_usd, fx, prev, today):
-    today_str = today.isoformat()
-    est = gcc_estimate(g_sales, today) if g_sales else None
-    cm_avg = cm[5] if cm and len(cm) > 5 and cm[5] and cm[5] > 0 else None
-    if cm_avg and not (len(cm) > 3 and cm[3] and cm_avg > 3 * cm[3]):
-        # Cardmarket average sale price ("Prix moyen") is the reference whenever Cardmarket has the product: no blend.
-        row = {'v': whole(cm_avg), 'c': 3, 's': {'c': r2(cm_avg)}}
-        if est:
-            row['s']['g'] = r2(est['v'])
-            row['n'] = est['n30']
-            row['l'] = est['last']
-        if tcg_usd:
-            row['s']['e'] = r2(tcg_usd * fx)
-        ch = change30(est, cm)
-        if ch is not None and abs(ch) < 5:
-            row['t'] = round(ch, 4)
-        row['h'] = history(None, today_str, cm_avg, prev.get('h') if prev else None)
-        return row
-    srcs = {}                                     # key -> (value, weight)
-    if est:
-        n = est['n']
-        n14 = sum(1 for a, _, _ in est['kept'] if a <= 14)
-        srcs['g'] = (est['v'], 0.0 if n < 1 else (min(1.0, n / 8) if n >= 3 else 0.15) * (1.0 if n14 >= 3 else 0.5))
-    cm_ok = bool(cm and cm[0] and cm[0] > 0)
-    if cm_ok and len(cm) > 3 and cm[3] and cm[0] > 3 * cm[3]:
-        cm_ok = False   # trend 3x above the cheapest offer: the Cardmarket match is a mix of products (e.g. "Mini")
-    if cm_ok:
-        srcs['c'] = (float(cm[0]), 1.0)
-    if 'g' in srcs:
-        # Launch-hype sales and French premium: GCC may sit at most 25 % above Cardmarket and eBay France asking prices.
-        others = [srcs[k][0] for k in ('c', 'e') if k in srcs]
-        if others:
-            srcs['g'] = (min(srcs['g'][0], min(others) * 1.25), srcs['g'][1])
-    if tcg_usd:
-        srcs['e'] = (tcg_usd * fx, 0.5)
-    srcs = {k: v for k, v in srcs.items() if v[0] > 0 and v[1] > 0}
-    if not srcs:
+def cm_value(cm, floor):
+    """Cardmarket value of a product, or None when its prices cannot be trusted.
+    Average sale price ("Prix moyen"), the reference chosen for the app; when it and the trend disagree by more than
+    50 % (a single odd sale), the lower one. None when the match is a mix of products (3x above the cheapest offer)."""
+    if not cm:
         return None
-    vals = sorted(v[0] for v in srcs.values())
-    if len(vals) == 2 and vals[1] > vals[0] * 2 and not (est and est['n'] >= 5):
-        return None   # two sources far apart and no solid French sales: no cote is better than a wrong one
-    dropped = []
-    if len(srcs) >= 2:
-        # Reference = the best evidence: GCC with 5+ sales (real French sales), else Cardmarket, else the weighted median.
-        n_ref = est['n'] if est else 0
-        ref = srcs['g'][0] if 'g' in srcs and n_ref >= 5 else \
-            wmedian([v for v, _ in srcs.values()], [w for _, w in srcs.values()])
-        for k in list(srcs):
-            if not (ref / 2 <= srcs[k][0] <= ref * 2):
-                dropped.append(k)
-                del srcs[k]
-    tw = sum(w for _, w in srcs.values())
-    index = math.exp(sum(w * math.log(v) for v, w in srcs.values()) / tw)
-    if prev and prev.get('v') and prev.get('_age', 99) <= 10:
-        index = min(max(index, prev['v'] * (1 - MAX_DAILY_MOVE)), prev['v'] * (1 + MAX_DAILY_MOVE))
-    n_g = est['n'] if est else 0
-    both = 'g' in srcs and 'c' in srcs
-    agree = both and max(srcs['g'][0], srcs['c'][0]) / min(srcs['g'][0], srcs['c'][0]) <= 1.25
-    strong = ('c' in srcs) or ('e' in srcs) or ('g' in srcs and n_g >= 8)
-    if both and agree and n_g >= 5:
-        conf = 3
-    elif strong:
-        conf = 2
-    elif 'g' in srcs and n_g >= 3:
-        conf = 1
+    avg = cm[5] if len(cm) > 5 and cm[5] and cm[5] >= floor else None
+    trend = cm[0] if cm[0] and cm[0] >= floor else None
+    low = cm[3] if len(cm) > 3 and cm[3] and cm[3] >= floor else None
+    if avg and trend and max(avg, trend) / min(avg, trend) > 1.5:
+        v = min(avg, trend)
     else:
-        conf = 0
-    row = {'v': whole(index), 'c': conf, 's': {}}
+        v = avg or trend
+    if v and low and v > 3 * low:
+        return None
+    return float(v) if v else None
+
+
+def french_value(est, ebay, floor):
+    """French market (GCC sales, eBay France listings): (value, sources) or (None, {}) when absent or contradictory."""
+    fr = {}
+    if est and est['n'] >= 3 and est['v'] >= floor:
+        fr['g'] = est['v']
+    if ebay and ebay[0] and ebay[0] >= floor and (len(ebay) < 2 or (ebay[1] or 0) >= 5):
+        fr['e'] = float(ebay[0])
+    if not fr:
+        return None, {}
+    vals = list(fr.values())
+    if len(vals) == 2 and max(vals) / min(vals) > 2:
+        return None, fr      # the two French sources disagree: neither confirms nor contradicts Cardmarket
+    return math.exp(sum(math.log(v) for v in vals) / len(vals)), fr
+
+
+def build_row(p, g_sales, cm, ebay, prev, today):
+    today_str = today.isoformat()
+    floor = FLOOR.get(p.get('c'), 0)
+    if g_sales:
+        g_sales = [[d, v] for d, v in g_sales if v and v >= floor]
+    est = gcc_estimate(g_sales, today) if g_sales else None
+    cmv = cm_value(cm, floor)
+    frv, fr = french_value(est, ebay, floor)
+    dropped = []
+    # No French override of Cardmarket: the French sources are matched on loose titles (GCC and eBay listings of a
+    # case, a graded box or a single booster were seen 10x off), Cardmarket on the exact product.
+    srcs = {}
+    if cmv:
+        raw = cmv
+        conf = 3 if frv and max(cmv, frv) / min(cmv, frv) <= 1.5 else 2
+    else:
+        if est and est['v'] >= floor:
+            n = est['n']
+            n14 = sum(1 for a, _, _ in est['kept'] if a <= 14)
+            srcs['g'] = (est['v'], 0.0 if n < 1 else (min(1.0, n / 8) if n >= 3 else 0.15) * (1.0 if n14 >= 3 else 0.5))
+        if ebay and ebay[0] and ebay[0] >= floor:
+            srcs['e'] = (float(ebay[0]), 0.5)
+        if 'g' in srcs and 'e' in srcs:
+            # Launch-hype sales: GCC may sit at most 25 % above eBay France asking prices.
+            srcs['g'] = (min(srcs['g'][0], srcs['e'][0] * 1.25), srcs['g'][1])
+        srcs = {k: v for k, v in srcs.items() if v[0] > 0 and v[1] > 0}
+        if not srcs:
+            return None
+        vals = sorted(v[0] for v in srcs.values())
+        if len(vals) == 2 and vals[1] > vals[0] * 2:
+            if est and est['n'] >= 5:
+                dropped.append('e')
+                del srcs['e']
+            else:
+                return None   # two sources far apart and no solid French sales: no cote is better than a wrong one
+        tw = sum(w for _, w in srcs.values())
+        raw = math.exp(sum(w * math.log(v) for v, w in srcs.values()) / tw)
+        n_g = est['n'] if est else 0
+        if 'g' in srcs and 'e' in srcs and n_g >= 5:
+            conf = 2
+        elif 'e' in srcs or ('g' in srcs and n_g >= 8):
+            conf = 2 if n_g >= 3 or ('e' in srcs and (len(ebay) < 2 or (ebay[1] or 0) >= 5)) else 1
+        elif 'g' in srcs and n_g >= 3:
+            conf = 1
+        else:
+            return None   # one or two GCC sales only (often another product's listing): no cote rather than a wrong one
+    # Smoothing: the cote is the median of the last raw values (one per day), so that one odd day (a single strange sale
+    # on Cardmarket, an eBay listing gone) does not move it; a real change shows after 2-3 days.
+    raws = list(prev.get('r') or []) if prev and prev.get('_ok') else []
+    if raws and prev.get('rd') == today_str:
+        raws = raws[:-1]              # same-day rerun: replace today's value
+    raws = (raws + [r2(raw)])[-SMOOTH_DAYS:]
+    index = median(raws)
+    row = {'v': whole(index), 'c': conf, 's': {}, 'r': raws, 'rd': today_str}
     if est:
         row['s']['g'] = r2(est['v'])
-    if cm_ok:
-        row['s']['c'] = r2(float(cm[0]))
-    if tcg_usd:
-        row['s']['e'] = r2(tcg_usd * fx)
+    if cmv:
+        row['s']['c'] = r2(cmv)
+    if ebay and ebay[0]:
+        row['s']['e'] = r2(float(ebay[0]))
     if dropped:
         row['x'] = dropped
     if est:
         row['n'] = est['n30']
         row['l'] = est['last']
-    ch = change30(est, cm)
+    row['h'] = history(today_str, index, prev.get('h') if prev and prev.get('_ok') else None)
+    ch = change30(est, row['h'], today)
     if ch is not None and abs(ch) < 5:
         row['t'] = round(ch, 4)
-    row['h'] = history(est, today_str, index, prev.get('h') if prev else None)
     return row
 
 
@@ -227,25 +247,31 @@ def main():
     products = load('sealed.json')['products']
     gcc_file = load('sealed-gcc.json') or {}
     gcc = gcc_file.get('p', {}) if gcc_file.get('v') == 2 else {}      # v1 rows (older layout) are ignored
-    cmj = load('sealed-cm.json') or {}
-    cm = cmj.get('p', {})
-    tcgj = load('sealed-ebay.json') or {}   # eBay France asking prices (tools/build_ebay.py)
-    tcg = tcgj.get('p', {})
+    cm = (load('sealed-cm.json') or {}).get('p', {})
+    ebay = (load('sealed-ebay.json') or {}).get('p', {})               # eBay France asking prices: [price, listings]
     old = load('sealed-market.json') or {}
     old_age = 99
     try:
         old_age = (today - date.fromisoformat(old.get('built'))).days
     except Exception:
         pass
-    fx = 1.0
+    # Previous rows are reused (smoothing, history) only when recent and built by this version of the method.
+    ok = old.get('v') == FILE_VERSION and old_age <= 10
     rows = {}
     for p in products:
         pid = str(p['id'])
         g = gcc.get(pid)
         prev = dict(old.get('p', {}).get(pid) or {})
-        prev['_age'] = old_age if old_age > 0 else 99      # same-day rerun: no smoothing against itself
-        t = tcg.get(pid)
-        row = build_row(p, g[1] if g else None, cm.get(pid), t[0] if t else None, fx, prev, today)
+        prev['_ok'] = ok
+        row = build_row(p, g[1] if g else None, cm.get(pid), ebay.get(pid), prev, today)
+        if not row and ok and prev.get('v') and prev.get('rd'):
+            # No usable value today (a source down, an odd price set aside): keep the last cote for up to a week
+            # rather than letting the product lose it for a day.
+            try:
+                if (today - date.fromisoformat(prev['rd'])).days <= 7:
+                    row = {k: v for k, v in prev.items() if k != '_ok'}
+            except ValueError:
+                pass
         if row:
             rows[pid] = row
     if not rows:
@@ -255,9 +281,9 @@ def main():
         conf[r['c']] += 1
     print(f'{len(rows)} produits cotés / {len(products)}; confiance {dict(sorted(conf.items()))}; '
           f'GCC {sum(1 for r in rows.values() if "g" in r["s"])}, Cardmarket {sum(1 for r in rows.values() if "c" in r["s"])}, '
-          f'TCGplayer {sum(1 for r in rows.values() if "t" in r["s"])}; fx {fx:.4f}')
+          f'eBay {sum(1 for r in rows.values() if "e" in r["s"])}; Cardmarket écarté {sum(1 for r in rows.values() if "c" in r.get("x", []))}')
     (DATA / 'sealed-market.json').write_text(json.dumps(
-        {'built': today.isoformat(), 'cur': 'EUR', 'v': 2, 'p': rows}, separators=(',', ':'), ensure_ascii=False))
+        {'built': today.isoformat(), 'cur': 'EUR', 'v': FILE_VERSION, 'p': rows}, separators=(',', ':'), ensure_ascii=False))
 
 
 if __name__ == '__main__':

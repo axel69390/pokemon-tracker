@@ -38,6 +38,9 @@ ALIAS = {
     'UPC': {'jour': ['jour', 'journee', 'mentali', 'espeon'], 'nuit': ['nuit', 'soiree', 'noctali', 'umbreon']},
 }
 ANNIV30 = re.compile(r'\b30 ?(e|eme|ans|th)\b|30e')   # 30th anniversary (2026) vs Célébrations = 25th anniversary (2021)
+# Below these prices a listing is not the sealed product (sleeves, dividers, a code card, an empty box...).
+FLOOR = {'Booster': 2, 'Blister': 4, 'Duo Pack': 8, 'Tripack': 10, 'Deck': 6, 'Pokébox': 8, 'Coffret': 10, 'Bundle': 15,
+         'Valisette': 15, 'ETB': 30, 'Display': 60, 'UPC': 60}
 GENERIC = {'pokemon', 'edition', 'promo', 'promos', 'coffret', 'display', 'booster', 'blister'}
 
 
@@ -68,6 +71,26 @@ def paren_words(p):
     return words(' '.join(re.findall(r'\(([^)]*)\)', p['n'])))
 
 
+def set_extensions(products):
+    """Set name -> words of the longer set names that contain it ("Étincelles" -> {"deferlantes"}): a listing of
+    "Display Étincelles Déferlantes" is not the "Display Étincelles"."""
+    sets = {p.get('s') for p in products if p.get('s')}
+    out = {}
+    for s in sets:
+        sw = set(words(s))
+        ext = set()
+        for o in sets:
+            ow = set(words(o))
+            if sw and o != s and sw < ow and fold(o).startswith(fold(s)):
+                ext |= ow - sw
+        if ext:
+            out[s] = ext
+    return out
+
+
+EXT = {}
+
+
 def one(p, common=frozenset(), rivals=()):
     """common: words in brackets shared by every version of the product ("Premium, Ultra"), not required in a title.
     rivals: words in brackets of the other versions; a title naming one of them is another version."""
@@ -90,8 +113,14 @@ def one(p, common=frozenset(), rivals=()):
     if not items:
         return None
     prices = []
+    ext = EXT.get(p.get('s'), set()) - set(words(name))
+    floor = FLOOR.get(p.get('c'), 0)
     for x in items:
         t = fold(x.get('title'))
+        if ext and ext & set(re.split(r'[^a-z0-9]+', t)):
+            continue
+        if x.get('price') and float(x['price']) < floor:
+            continue
         if x.get('currency') != 'EUR' or not x.get('price') or x['price'] <= 0 or x.get('buying') == 'auction':
             continue
         if OTHER.get(p.get('c')) and re.search(r'\b(' + OTHER[p['c']] + r')\b', t):
@@ -113,6 +142,7 @@ def one(p, common=frozenset(), rivals=()):
 
 def main():
     products = json.loads((DATA / 'sealed.json').read_text())['products']
+    EXT.update(set_extensions(products))
     # Versions of one product: same set, category and name outside the brackets (UPC Jour / UPC Nuit).
     fam = {}
     for p in products:
