@@ -30,8 +30,7 @@ export const EST_MIN_VALUE = 5;
 const fold = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 // kind: 'card' | 'item'. Returns { items, est, ask, estCount }: ask is the 30th percentile of the fixed-price listings
-// of French copies (at least 3 of them), est the French market estimate of the card drawn from it and from Cardmarket
-// (withCardmarket below).
+// of French copies (at least 3 of them), est the French market estimate drawn from it (withCardmarket below).
 export async function ebayListings(a, kind = 'card') {
   if (!EBAY_API) return { items: [], est: null, estCount: 0 };
   const base = String(a.name || '').replace(/\([^)]*\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -82,21 +81,21 @@ export async function ebayListings(a, kind = 'card') {
   return { items, est, ask, estCount: fixed.length };
 }
 
-// Asking prices are not sales: on the 30th anniversary set the 30th percentile of the French listings sat about twice
-// the Cardmarket cote (Mew-ex 158/128: listings from 47 €, 30th percentile 63 €, Cardmarket 30 €, sold around 45 €).
-// The Cote France is therefore the geometric mean of the French listings and the Cardmarket cote of the same card.
-// Listings 3x above Cardmarket (1-2 € floor prices of common cards) count as 3x; 3x below, they are another card and
-// Cardmarket wins.
+// Asking prices are not sales. Calibrated on real French sales (eBay.fr "ventes réussies", raw French copies, no lots,
+// no graded cards): Mew-ex 158/128 (30th anniversary) sold 37-75 €, median about 47 € over the last week, while the
+// 30th percentile of the listings was 63 € and the Cardmarket cote (every language) 30 €. The Cote France is therefore
+// the listings' 30th percentile times ASK_TO_SALE: French data only. Cardmarket is used only to catch a wrong match:
+// listings 3x below its cote are another card, and Cardmarket wins.
+const ASK_TO_SALE = 0.75;
 async function withCardmarket(a, ask) {
-  if (!a.tcgdexId) return ask;
+  const est = ask * ASK_TO_SALE;
+  if (!a.tcgdexId) return est;
   let cm = null;
   try {
     const card = await getCard(a.tcgLang || 'fr', a.tcgdexId);
     const vars = card.variants_detailed || [];
     const v = (a.tcgdexVariant && vars.find((x) => x.variantId === a.tcgdexVariant)) || null;
     cm = cmCote((v && v.pricing && v.pricing.cardmarket) || (card.pricing && card.pricing.cardmarket));
-  } catch { return ask; }
-  if (!(cm > 0)) return ask;
-  if (cm / ask > 3) return cm;
-  return Math.sqrt(Math.min(ask, 3 * cm) * cm);
+  } catch { return est; }
+  return cm > 0 && cm / est > 3 ? cm : est;
 }
