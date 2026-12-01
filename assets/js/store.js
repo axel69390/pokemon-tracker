@@ -504,7 +504,7 @@ export async function refreshSealedPrices({ only = null, force = false } = {}) {
       eur = r.v >= 1 ? Math.floor(r.v) : r.v; src = 'Index';
       i.market = { src: 'Index', conf: r.c, srcs: r.s || {}, drop: r.x || [], n30: r.n || 0, d1: r.v, d1At: day, last: r.l || null,
         t30: r.t != null ? r.t : null, h: r.h || [], at: day };
-      if ((r.h || []).length) i.hist = r.h.map(([d, p]) => ({ d, p }));
+      if ((r.h || []).length > 1) i.hist = r.h.map(([d, p]) => ({ d, p }));
     } else {
       // No reliable French/European source: no cote rather than a US TCGplayer price (it overstated French products).
       if (i.valueSource === 'TCGplayer' && (i.priceMode || 'manual') === 'auto') { i.value = null; i.valueSource = null; i.market = null; updated++; }

@@ -73,26 +73,6 @@ def sales_for(q):
     return _cache[q]
 
 
-def set_extensions(products):
-    """Set name -> words of the longer set names that contain it ("Étincelles" -> {"deferlantes"}, "Tempête" ->
-    {"argentee", ...}): a "Display Étincelles Déferlantes" sale is not a sale of the "Display Étincelles"."""
-    sets = {p.get('s') for p in products if p.get('s')}
-    out = {}
-    for s in sets:
-        sw = set(words(s))
-        ext = set()
-        for o in sets:
-            ow = set(words(o))
-            if sw and o != s and sw < ow and fold(o).startswith(fold(s)):
-                ext |= {w for w in ow - sw if len(w) >= 3}
-        if ext:
-            out[s] = ext
-    return out
-
-
-EXT = {}
-
-
 def r2(v):
     return None if v is None else round(v * 100) / 100
 
@@ -108,12 +88,9 @@ def product_sales(p, sales):
     cw = CAT_WORD.get(p.get('c'), '')
     set_w = [w for w in words(p.get('s')) if len(w) >= 3 and w not in STOP_SET]
     extra = [w for w in words(p.get('n')) if len(w) >= 4 and w not in set_w and w != cw and w not in PACKAGING]
-    ext = EXT.get(p.get('s'), set()) - set(words(p.get('n')))
     counts = {}
     for s in sales:
         tt = ' '.join(words(s['title']))
-        if ext and ext & set(tt.split()):
-            continue
         if cw and cw not in tt:
             continue
         if cw == 'booster' and re.search(r'blister|display|bundle|duo|tripack', tt):
@@ -141,7 +118,6 @@ def product_sales(p, sales):
 def main():
     products = json.loads((ROOT / 'assets/data/sealed.json').read_text())['products']
     out_file = ROOT / 'assets/data/sealed-gcc.json'
-    EXT.update(set_extensions(products))
     rows, fails, queries = {}, 0, 0
     for p in products:
         cw = CAT_WORD.get(p.get('c'), '')
