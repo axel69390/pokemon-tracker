@@ -317,13 +317,16 @@ function applyFr(c, est, count) {
   return true;
 }
 export function setFrValue(id, est, count) {
+  if (!FR_FROM_EBAY) return;
   if (applyFr(find('card', id), est, count)) commit();
 }
 
 // Every card in Cote France mode, once a day (at the first opening of the app that day).
 const FR_RUN_KEY = NS + '.frPriceRun';
+const FR_FROM_EBAY = false;   // true: Cote France cards priced from eBay France listings again
 let frRunning = null;
 export async function refreshFrPrices({ force = false, only = null } = {}) {
+  if (!FR_FROM_EBAY) return null;   // Dec 2026: every card follows Cardmarket x 1.25 (owner's choice)
   if (frRunning || !hasAccess()) return frRunning;
   const day = today();
   if (!force && !only) { try { if (localStorage.getItem(FR_RUN_KEY) === day) return null; } catch { /* private mode */ } }
@@ -393,7 +396,7 @@ export function removeSet(id) {
    automatic mode take the trend as their value (swings > 40 % are proposed for review instead). */
 // Cardmarket cote x 1.25 (test asked by the owner, Dec 2026). 1 = off.
 const CM_UPLIFT = 1.25;
-const LOCAL_RUN_KEY = NS + '.localPriceRun.avg30x125';   // renamed with CM_UPLIFT (Dec 2026) so the test applies at once
+const LOCAL_RUN_KEY = NS + '.localPriceRun.avg30x125b';   // renamed with CM_UPLIFT (Dec 2026) so the test applies at once
 export async function refreshLocalPrices({ force = false, only = null } = {}) {
   if (!hasAccess()) return null;
   let vm = null;
@@ -452,7 +455,8 @@ export async function refreshLocalPrices({ force = false, only = null } = {}) {
     const avg = base > 0 ? whole(r2(base * CM_UPLIFT)) : null;
     // Cote France cards keep the Cardmarket cote until eBay France has enough listings to price them.
     const mode = priceModeOf('card', c);
-    const frWaiting = mode === 'fr' && !String(c.valueSource || '').startsWith('eBay France');
+    // Owner's choice (Dec 2026): Cardmarket x 1.25 for every card, Cote France cards included (eBay no longer sets it).
+    const frWaiting = mode === 'fr';
     if (avg == null || (mode !== 'auto' && !frWaiting && hasValue(c))) return;
     const SRC = cm.srcLabel || CM_SRC;
     const old = hasValue(c) ? whole(+c.value) : null;   // compare with the old cote truncated like the new one
@@ -540,7 +544,7 @@ settings.on((c) => { if (connSig(c) !== sig) { sig = connSig(c); load(); } });
    Kept on this device (own storage key, never mixed with the portfolio or its totals). One price point per day
    (Cardmarket average price for cards, the market index for sealed products), up to ~10 years of history. */
 const WL_KEY = NS + '.watchlist';
-const WL_RUN = NS + '.watchlistRun.fr';   // renamed: the switch to the Cote France (Nov 2026) runs at once
+const WL_RUN = NS + '.watchlistRun.cm125';   // renamed: the switch to Cardmarket 30 d x 1.25 (Dec 2026) runs at once
 // Stored in IndexedDB like the collection (up to ~10 years of daily prices per entry does not fit in localStorage).
 let wl = [];
 const wlReady = take(WL_KEY).then((r) => { if (Array.isArray(r.value)) wl = r.value; }).catch(() => {}).then(() => emit());
@@ -572,22 +576,16 @@ export function setWatchlistTarget(id, target) {
   w.target = target == null || target === '' || !(+target > 0) ? null : +(+target).toFixed(2);
   saveWl();
 }
+// Same rule as the collection (owner's choice, Dec 2026): Cardmarket 30-day average x CM_UPLIFT for every card
+// (the median cote when the 30-day average is missing); sealed products follow the GitHub index.
+const cmBase = (cm) => (cm && cm.avg30 > 0 ? cm.avg30 : cmCote(cm));
 async function priceOfWatch(w) {
-  // A French card follows the same Cote France as in the collection (eBay France, EST_MIN_VALUE listings at least),
-  // Cardmarket otherwise.
-  if (w.kind === 'card' && (!w.tcgLang || w.tcgLang === 'fr') && w.tcgdexId && MODERN.test(w.tcgdexId)) {
-    try {
-      const r = await ebayListings({ name: w.name, num: w.num, tcgdexId: w.tcgdexId, lang: 'fr' }, 'card');
-      if (r.est != null && r.estCount >= EST_MIN_VALUE) return { p: wholeEur(r.est), src: 'fr' };
-    } catch { /* eBay unavailable: Cardmarket below */ }
-  }
   if (w.kind === 'card') {
     const card = await getCard(w.tcgLang || 'fr', w.tcgdexId);
-    const vs = priceVariants(card).filter((v) => cmCote(v.cm) != null);
+    const vs = priceVariants(card).filter((v) => cmBase(v.cm) > 0);
     if (!vs.length) return null;
-    const av = (v) => cmCote(v.cm);
-    const cheapest = vs.reduce((a, b) => (av(b) < av(a) ? b : a));
-    return { p: wholeEur(av(cheapest)) };
+    const cheapest = vs.reduce((a, b) => (cmBase(b.cm) < cmBase(a.cm) ? b : a));
+    return { p: wholeEur(cmBase(cheapest.cm) * CM_UPLIFT), src: 'cm125' };
   }
   const mk = await loadSealedMarket();
   const r = mk && mk.p && mk.p[w.tcgplayerId];
