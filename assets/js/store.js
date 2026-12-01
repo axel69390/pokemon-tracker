@@ -1,11 +1,11 @@
 // Collection state, persistence (device or personal server) and portfolio maths.
-import { settings } from './settings.js?v=2.4.10-202612011651';
-import { IS_STORE, asset } from './edition.js?v=2.4.10-202612011651';
-import { server, ServerError, getCard, priceVariants, classicImage, promoImage, cmCote, CM_SRC } from './api.js?v=2.4.10-202612011651';
-import { today, uid, toast, debounce } from './ui.js?v=2.4.10-202612011651';
-import { hasAccess } from './billing.js?v=2.4.10-202612011651';
-import { ebayListings, EST_MIN_VALUE } from './ebay.js?v=2.4.10-202612011651';
-import { take, put } from './db.js?v=2.4.10-202612011651';
+import { settings } from './settings.js?v=2.4.10-202612011708';
+import { IS_STORE, asset } from './edition.js?v=2.4.10-202612011708';
+import { server, ServerError, getCard, priceVariants, classicImage, promoImage, cmCote, CM_SRC } from './api.js?v=2.4.10-202612011708';
+import { today, uid, toast, debounce } from './ui.js?v=2.4.10-202612011708';
+import { hasAccess } from './billing.js?v=2.4.10-202612011708';
+import { ebayListings, EST_MIN_VALUE } from './ebay.js?v=2.4.10-202612011708';
+import { take, put } from './db.js?v=2.4.10-202612011708';
 
 // Each edition keeps its own data, even in the same browser.
 const NS = IS_STORE ? 'cv' : 'pdx';
