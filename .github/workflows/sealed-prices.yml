@@ -3,7 +3,9 @@ on:
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
+  # main only: the commit step pushes to main, a run started from another branch would try to replay that branch on it.
   push:
+    branches: [main]
     paths:
       - tools/build_gcc.py
       - tools/build_cm.py
