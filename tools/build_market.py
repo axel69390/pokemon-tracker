@@ -7,11 +7,11 @@ Sources (all optional per product):
 
 Method:
   1. Values under a floor per category (a code card, sleeves, an empty box) are ignored.
-  2. Cardmarket "Prix moyen" is the reference when Cardmarket has the product (the lower of it and the trend when the
-     two disagree by more than 50 %); the French market (GCC with 3+ sales and eBay with 5+ listings agreeing) only
-     raises the confidence.
-  3. Otherwise the index is the weighted geometric mean of GCC (recency-weighted median of the sales of the last
-     120 days, weight growing with the number of sales) and eBay France.
+  2. The French market comes first: weighted geometric mean of GCC (recency-weighted median of the sales of the last
+     120 days, 3+ sales, weight growing with their number) and eBay France asking prices x 0.9 (5+ listings).
+     It is used when it stays within [CM / 1.5, CM x 2.5] of Cardmarket "Prix moyen" (the lower of it and the trend
+     when they disagree by more than 50 %); otherwise, or without French data, Cardmarket is the cote.
+  3. Without Cardmarket the index is the same French blend, with looser rules (fewer sales or listings).
   4. Smoothing: the published cote is the median of the last 5 daily raw values (r), so one odd day cannot move it.
   5. Confidence: 3 high (Cardmarket confirmed by the French market), 2 good, 1 medium (few sales); a product known
      only by one or two GCC sales gets no cote.
@@ -32,7 +32,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'assets/data'
 HALF_LIFE = 10.0
 SMOOTH_DAYS = 5
-FILE_VERSION = 3      # v3 (Dec 2026): history and smoothing restarted after the matching fixes
+FILE_VERSION = 4      # v4 (Dec 2026): French market first; history and smoothing restarted
+# eBay France asking prices -> sale price: sold / asked on eBay.fr (ETB Méga-Évolution, Héros Transcendants, Dec 2026).
+EBAY_TO_SALE = 0.9
 # Below these prices a value is not the sealed product (a code card, sleeves, an empty box, a single booster...).
 FLOOR = {'Booster': 2, 'Blister': 4, 'Duo Pack': 8, 'Tripack': 10, 'Deck': 6, 'Pokébox': 8, 'Coffret': 10, 'Bundle': 15,
          'Valisette': 15, 'ETB': 30, 'Display': 60, 'UPC': 60}
@@ -156,18 +158,20 @@ def cm_value(cm, floor):
 
 
 def french_value(est, ebay, floor):
-    """French market (GCC sales, eBay France listings): (value, sources) or (None, {}) when absent or contradictory."""
+    """French market: (value, sources) or (None, {}) when absent or contradictory. GCC sales (3+, weight growing with
+    their number) and eBay France asking prices (5+ listings) brought down to a sale price (x EBAY_TO_SALE)."""
     fr = {}
     if est and est['n'] >= 3 and est['v'] >= floor:
-        fr['g'] = est['v']
-    if ebay and ebay[0] and ebay[0] >= floor and (len(ebay) < 2 or (ebay[1] or 0) >= 5):
-        fr['e'] = float(ebay[0])
+        fr['g'] = (est['v'], min(1.0, est['n'] / 8))
+    if ebay and ebay[0] and ebay[0] * EBAY_TO_SALE >= floor and (len(ebay) < 2 or (ebay[1] or 0) >= 5):
+        fr['e'] = (float(ebay[0]) * EBAY_TO_SALE, 0.5)
     if not fr:
         return None, {}
-    vals = list(fr.values())
+    vals = [v for v, _ in fr.values()]
     if len(vals) == 2 and max(vals) / min(vals) > 2:
-        return None, fr      # the two French sources disagree: neither confirms nor contradicts Cardmarket
-    return math.exp(sum(math.log(v) for v in vals) / len(vals)), fr
+        return None, fr      # the two French sources disagree: neither can be trusted
+    tw = sum(w for _, w in fr.values())
+    return math.exp(sum(w * math.log(v) for v, w in fr.values()) / tw), fr
 
 
 def build_row(p, g_sales, cm, ebay, prev, today):
@@ -179,19 +183,26 @@ def build_row(p, g_sales, cm, ebay, prev, today):
     cmv = cm_value(cm, floor)
     frv, fr = french_value(est, ebay, floor)
     dropped = []
-    # No French override of Cardmarket: the French sources are matched on loose titles (GCC and eBay listings of a
-    # case, a graded box or a single booster were seen 10x off), Cardmarket on the exact product.
+    # French market first: Cardmarket mixes every language and sits 10-30 % below French sales of French products
+    # (eBay.fr sold listings, Dec 2026). Cardmarket, matched on the exact product, only guards against a loose French
+    # match (a case, a graded box, a single booster): outside [CM / 1.5, CM x 2.5] the French value is set aside.
     srcs = {}
-    if cmv:
+    # eBay asking prices alone (no French sale) may be another variant's listings: allowed only up to CM x 1.5.
+    if cmv and frv and cmv / 1.5 <= frv <= cmv * (2.5 if 'g' in fr else 1.5):
+        raw = frv
+        conf = 3 if len(fr) == 2 or frv / cmv <= 1.5 else 2
+    elif cmv:
         raw = cmv
-        conf = 3 if frv and max(cmv, frv) / min(cmv, frv) <= 1.5 else 2
+        conf = 2
+        if frv:
+            dropped += list(fr)
     else:
         if est and est['v'] >= floor:
             n = est['n']
             n14 = sum(1 for a, _, _ in est['kept'] if a <= 14)
             srcs['g'] = (est['v'], 0.0 if n < 1 else (min(1.0, n / 8) if n >= 3 else 0.15) * (1.0 if n14 >= 3 else 0.5))
         if ebay and ebay[0] and ebay[0] >= floor:
-            srcs['e'] = (float(ebay[0]), 0.5)
+            srcs['e'] = (float(ebay[0]) * EBAY_TO_SALE, 0.5)
         if 'g' in srcs and 'e' in srcs:
             # Launch-hype sales: GCC may sit at most 25 % above eBay France asking prices.
             srcs['g'] = (min(srcs['g'][0], srcs['e'][0] * 1.25), srcs['g'][1])
