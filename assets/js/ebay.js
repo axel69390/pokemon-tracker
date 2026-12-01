@@ -1,6 +1,7 @@
 // Active eBay France listings of a card or a product (through the proxy, tools/ebay-proxy/worker.js) and the French
 // market estimate drawn from them. Shared by the detail sheet and the Monday / Thursday price update.
 import { EBAY_API } from './edition.js?v=2.4.10-202612011219';
+import { getCard, cmCote } from './api.js?v=2.4.10-202612011219';
 
 /* ---------- Classic-collection reprints ----------
    A 30th anniversary or Celebrations reprint carries the number of the original card (Metalosse 11/113 exists in
@@ -28,9 +29,9 @@ export const EST_MIN_VALUE = 5;
 
 const fold = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-// kind: 'card' | 'item'. Returns { items, est, estCount }: est is the French market estimate of a French card, the
-// same rule as the sealed products (tools/build_ebay.py): asking prices run above real sales, so the 30th percentile
-// of the fixed-price listings, and at least 3 of them.
+// kind: 'card' | 'item'. Returns { items, est, ask, estCount }: ask is the 30th percentile of the fixed-price listings
+// of French copies (at least 3 of them), est the French market estimate of the card drawn from it and from Cardmarket
+// (withCardmarket below).
 export async function ebayListings(a, kind = 'card') {
   if (!EBAY_API) return { items: [], est: null, estCount: 0 };
   const base = String(a.name || '').replace(/\([^)]*\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -76,6 +77,26 @@ export async function ebayListings(a, kind = 'card') {
     return sameEdition(a, x.title);
   });
   const fixed = items.filter((x) => x.buying !== 'auction').map((x) => x.price).sort((p, q2) => p - q2);
-  const est = isCard && a.lang === 'fr' && fixed.length >= 3 ? Math.round(fixed[Math.floor((fixed.length - 1) * 0.3)] * 100) / 100 : null;
-  return { items, est, estCount: fixed.length };
+  const ask = isCard && a.lang === 'fr' && fixed.length >= 3 ? fixed[Math.floor((fixed.length - 1) * 0.3)] : null;
+  const est = ask == null ? null : Math.round(await withCardmarket(a, ask) * 100) / 100;
+  return { items, est, ask, estCount: fixed.length };
+}
+
+// Asking prices are not sales: on the 30th anniversary set the 30th percentile of the French listings sat about twice
+// the Cardmarket cote (Mew-ex 158/128: listings from 47 €, 30th percentile 63 €, Cardmarket 30 €, sold around 45 €).
+// The Cote France is therefore the geometric mean of the French listings and the Cardmarket cote of the same card.
+// Listings 3x above Cardmarket (1-2 € floor prices of common cards) count as 3x; 3x below, they are another card and
+// Cardmarket wins.
+async function withCardmarket(a, ask) {
+  if (!a.tcgdexId) return ask;
+  let cm = null;
+  try {
+    const card = await getCard(a.tcgLang || 'fr', a.tcgdexId);
+    const vars = card.variants_detailed || [];
+    const v = (a.tcgdexVariant && vars.find((x) => x.variantId === a.tcgdexVariant)) || null;
+    cm = cmCote((v && v.pricing && v.pricing.cardmarket) || (card.pricing && card.pricing.cardmarket));
+  } catch { return ask; }
+  if (!(cm > 0)) return ask;
+  if (cm / ask > 3) return cm;
+  return Math.sqrt(Math.min(ask, 3 * cm) * cm);
 }
