@@ -1,19 +1,19 @@
 // Pokédex Invest / CardVault — entry point & router.
-import { startAutoTranslate } from './i18n.js?v=2.4.10-202612011516';
-import { IS_STORE, APP_NAME, ICON, asset } from './edition.js?v=2.4.10-202612011516';
-import { checkPurchases, trialStart } from './billing.js?v=2.4.10-202612011516';
-import { store, load, refreshLocalPrices, refreshSealedPrices, refreshFrPrices, backupData } from './store.js?v=2.4.10-202612011516';
-import { icon, esc, download, today, closeAllSheets } from './ui.js?v=2.4.10-202612011516';
-import { settings } from './settings.js?v=2.4.10-202612011516';
-import { avatarHtml } from './profile.js?v=2.4.10-202612011516';
-import { openForm } from './sheets.js?v=2.4.10-202612011516';
-import * as portfolio from './views/portfolio.js?v=2.4.10-202612011516';
-import * as collection from './views/collection.js?v=2.4.10-202612011516';
-import * as scanner from './views/scanner.js?v=2.4.10-202612011516';
-import * as catalogue from './views/catalogue.js?v=2.4.10-202612011516';
-import * as settingsView from './views/settings.js?v=2.4.10-202612011516';
-import * as invest from './views/invest.js?v=2.4.10-202612011516';
-import { BUILD } from './views/settings.js?v=2.4.10-202612011516';
+import { startAutoTranslate } from './i18n.js?v=2.4.10-202612011651';
+import { IS_STORE, APP_NAME, ICON, asset } from './edition.js?v=2.4.10-202612011651';
+import { checkPurchases, trialStart } from './billing.js?v=2.4.10-202612011651';
+import { store, load, refreshLocalPrices, refreshSealedPrices, refreshFrPrices, backupData } from './store.js?v=2.4.10-202612011651';
+import { icon, esc, download, today, closeAllSheets } from './ui.js?v=2.4.10-202612011651';
+import { settings } from './settings.js?v=2.4.10-202612011651';
+import { avatarHtml } from './profile.js?v=2.4.10-202612011651';
+import { openForm } from './sheets.js?v=2.4.10-202612011651';
+import * as portfolio from './views/portfolio.js?v=2.4.10-202612011651';
+import * as collection from './views/collection.js?v=2.4.10-202612011651';
+import * as scanner from './views/scanner.js?v=2.4.10-202612011651';
+import * as catalogue from './views/catalogue.js?v=2.4.10-202612011651';
+import * as settingsView from './views/settings.js?v=2.4.10-202612011651';
+import * as invest from './views/invest.js?v=2.4.10-202612011651';
+import { BUILD } from './views/settings.js?v=2.4.10-202612011651';
 
 const ROUTES = {
   '': { view: portfolio, title: 'Portefeuille', nav: 'home', live: true },
