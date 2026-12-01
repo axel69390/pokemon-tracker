@@ -449,7 +449,7 @@ export async function refreshLocalPrices({ force = false, only = null } = {}) {
     // to set the cotes, in server mode too (owner's choice, Dec 2026: the server's own night price job is turned off).
     // Base (owner's choice, Dec 2026): Cardmarket 30-day average, stable; the median cote when it is missing.
     const base = cm.avg30 > 0 ? cm.avg30 : cmCote(cm);
-    const avg = whole(r2(base * CM_UPLIFT));
+    const avg = base > 0 ? whole(r2(base * CM_UPLIFT)) : null;
     // Cote France cards keep the Cardmarket cote until eBay France has enough listings to price them.
     const mode = priceModeOf('card', c);
     const frWaiting = mode === 'fr' && !String(c.valueSource || '').startsWith('eBay France');
