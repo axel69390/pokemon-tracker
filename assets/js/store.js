@@ -391,7 +391,9 @@ export function removeSet(id) {
    Same rules as the server's nightly job, Cardmarket only (GCC and TCGplayer are not reachable from a
    browser): once a day, every card linked to the catalogue gets its day / 30-day average and trend; cards in
    automatic mode take the trend as their value (swings > 40 % are proposed for review instead). */
-const LOCAL_RUN_KEY = NS + '.localPriceRun.cote';   // renamed: the switch to the median cote (Nov 2026) runs at once
+// Cardmarket cote x 1.25 (test asked by the owner, Dec 2026). 1 = off.
+const CM_UPLIFT = 1.25;
+const LOCAL_RUN_KEY = NS + '.localPriceRun.cote125';   // renamed with CM_UPLIFT (Dec 2026) so the test applies at once
 export async function refreshLocalPrices({ force = false, only = null } = {}) {
   if (!hasAccess()) return null;
   let vm = null;
@@ -443,7 +445,9 @@ export async function refreshLocalPrices({ force = false, only = null } = {}) {
     }
     // Value = Cardmarket cote (api.js cmCote: median of the 7-day and 30-day averages and the trend); manual cards
     // are never touched, except when no value was ever entered (nothing of the user's to overwrite).
-    const avg = whole(r2(cmCote(cm)));
+    // Test (Dec 2026): Cardmarket cote raised by CM_UPLIFT (French market above EU prices). Not in server mode: the
+    // personal server sets the card cotes itself each night, two writers would make the value swing day after day.
+    const avg = whole(r2(cmCote(cm) * (settings.isServer() ? 1 : CM_UPLIFT)));
     // Cote France cards keep the Cardmarket cote until eBay France has enough listings to price them.
     const mode = priceModeOf('card', c);
     const frWaiting = mode === 'fr' && !String(c.valueSource || '').startsWith('eBay France');

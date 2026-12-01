@@ -32,6 +32,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'assets/data'
 HALF_LIFE = 10.0
 MAX_DAILY_MOVE = 0.10
+# Test (Dec 2026, asked by the owner): Cardmarket prices raised by 25 % (French market above EU prices). 1.0 = off.
+CM_UPLIFT = 1.25
 
 
 def load(name):
@@ -141,6 +143,7 @@ def build_row(p, g_sales, cm, tcg_usd, fx, prev, today):
     est = gcc_estimate(g_sales, today) if g_sales else None
     cm_avg = cm[5] if cm and len(cm) > 5 and cm[5] and cm[5] > 0 else None
     if cm_avg and not (len(cm) > 3 and cm[3] and cm_avg > 3 * cm[3]):
+        cm_avg *= CM_UPLIFT
         # Cardmarket average sale price ("Prix moyen") is the reference whenever Cardmarket has the product: no blend.
         row = {'v': whole(cm_avg), 'c': 3, 's': {'c': r2(cm_avg)}}
         if est:
@@ -163,7 +166,7 @@ def build_row(p, g_sales, cm, tcg_usd, fx, prev, today):
     if cm_ok and len(cm) > 3 and cm[3] and cm[0] > 3 * cm[3]:
         cm_ok = False   # trend 3x above the cheapest offer: the Cardmarket match is a mix of products (e.g. "Mini")
     if cm_ok:
-        srcs['c'] = (float(cm[0]), 1.0)
+        srcs['c'] = (float(cm[0]) * CM_UPLIFT, 1.0)
     if 'g' in srcs:
         # Launch-hype sales and French premium: GCC may sit at most 25 % above Cardmarket and eBay France asking prices.
         others = [srcs[k][0] for k in ('c', 'e') if k in srcs]
@@ -207,7 +210,7 @@ def build_row(p, g_sales, cm, tcg_usd, fx, prev, today):
     if est:
         row['s']['g'] = r2(est['v'])
     if cm_ok:
-        row['s']['c'] = r2(float(cm[0]))
+        row['s']['c'] = r2(float(cm[0]) * CM_UPLIFT)
     if tcg_usd:
         row['s']['e'] = r2(tcg_usd * fx)
     if dropped:
