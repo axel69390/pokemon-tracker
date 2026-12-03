@@ -94,8 +94,8 @@ export function openDetail(kind, id) {
         ${a.pendingValue ? `<div class="banner" style="margin:0 0 10px">${icon('info')}<div class="main"><b>Nouvelle cote proposée : ${money(a.pendingValue.v)}</b><br>
           <small class="muted">${esc(a.pendingValue.src)} · variation de ${pct(((a.pendingValue.v - a.value) / a.value) * 100)}, à valider</small></div>
           <div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm primary" data-pending="apply">Appliquer</button><button class="btn sm" data-pending="skip">Ignorer</button></div></div>` : ''}
-        <p class="note" style="margin:-4px 0 10px">${priceModeOf(kind, a) === 'fr'
-          ? `Cote France : exemplaires français à prix fixe sur eBay France (30 % des annonces les moins chères, ${EST_MIN_VALUE} annonces minimum), mise à jour chaque jour${a.valueSource ? ` · ${esc(a.valueSource)} · ${dateFr(a.valueUpdatedAt)}` : ''}.`
+        <p class="note" style="margin:-4px 0 10px">${priceModeOf(kind, a) === 'fr' || (kind === 'card' && isFrRaw(a) && priceModeOf(kind, a) === 'auto')
+          ? `Cote France : moyenne entre la cote Cardmarket (moyenne 30 j) et la moyenne de ${EST_MIN_VALUE} annonces eBay France de la même carte (FR, non gradée) ; moins de ${EST_MIN_VALUE} annonces : Cardmarket + 25 %. Mise à jour chaque jour${a.valueSource ? ` · ${esc(a.valueSource)} · ${dateFr(a.valueUpdatedAt)}` : ''}.`
           : priceModeOf(kind, a) === 'auto'
           ? `${kind === 'card' && (!a.grader || a.grader === 'raw') ? 'Cote Cardmarket (médiane des moyennes 7 j et 30 j et de la tendance), m' : 'M'}ise à jour automatique chaque jour${a.valueSource ? ` · ${esc(a.valueSource)} · ${dateFr(a.valueUpdatedAt)}` : ''}.`
           : 'Cote saisie par vous : elle n’est jamais modifiée automatiquement.'}</p>
@@ -254,10 +254,10 @@ export function openDetail(kind, id) {
       const m = Math.floor(v.length / 2);
       const med = v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
       inner = `${ebay.est != null ? `<div class="market" style="margin-bottom:10px">
-          <div class="m"><span><small>Cote France estimée</small><b class="num">${money(ebay.est)}</b><small style="font-weight:600">${ebay.estCount} annonces FR</small></span>${
+          <div class="m"><span><small>Moyenne de 5 annonces FR</small><b class="num">${money(ebay.est)}</b><small style="font-weight:600">${ebay.estCount} annonces FR</small></span>${
             `<button class="use" title="Fixe cette cote : elle ne suivra plus le marché" data-use="${ebay.est}">Utiliser</button>`}</div>
         </div>
-        <div class="note" style="margin:-4px 0 10px">Exemplaires français à prix fixe sur eBay France : 30 % des annonces les moins chères, car les prix demandés dépassent les ventes réelles.</div>` : ''}
+        <div class="note" style="margin:-4px 0 10px">Exemplaires français à prix fixe sur eBay France : moyenne des 5 annonces du milieu. La cote est la moyenne de ce prix et de la cote Cardmarket.</div>` : ''}
         <div class="market">
           <div class="m"><span><small>Médiane</small><b class="num">${money(med)}</b></span></div>
           <div class="m"><span><small>Annonces</small><b class="num">${v.length}</b></span></div>
@@ -276,7 +276,7 @@ export function openDetail(kind, id) {
     ebay = { loading: true };
     try {
       ebay = await ebayListings(a, kind);
-      if (kind === 'card' && ebay.est != null) setFrValue(a.id, ebay.est, ebay.estCount);
+      if (kind === 'card' && ebay.fixed) setFrValue(a.id, ebay.fixed);
     } catch (e) {
       ebay = { error: e.message };
     }
@@ -358,7 +358,7 @@ export function openDetail(kind, id) {
       const mode = t.dataset.mode;
       updateAsset(kind, id, { priceMode: mode });
       if (mode === 'fr') {
-        if (ebay && ebay.est != null && ebay.estCount >= EST_MIN_VALUE) setFrValue(id, ebay.est, ebay.estCount);
+        if (ebay && ebay.fixed) setFrValue(id, ebay.fixed);
         else refreshFrPrices({ only: [id] }).catch(() => {});
       } else if (mode === 'cm' || (mode === 'auto' && kind === 'card')) refreshLocalPrices({ only: [id] }).catch(() => {});
       toast(mode === 'fr' ? 'Cote France (eBay) : mise à jour chaque jour'

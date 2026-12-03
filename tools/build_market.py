@@ -34,8 +34,9 @@ HALF_LIFE = 10.0
 MAX_DAILY_MOVE = 0.10
 # Test (Dec 2026, asked by the owner): Cardmarket prices raised by 25 % (French market above EU prices). 1.0 = off.
 CM_UPLIFT = 1.25
-# Owner's choice (Dec 2026): eBay France listings in progress are the cote when there are enough of them.
-EBAY_FIRST = True
+# Owner's choice (3 Dec 2026): cote = (Cardmarket average price + average of 5 eBay France listings) / 2 when eBay has
+# 5+ listings of the product (tools/build_ebay.py), else Cardmarket x CM_UPLIFT.
+EBAY_MIX = True
 
 
 def load(name):
@@ -145,13 +146,12 @@ def build_row(p, g_sales, cm, tcg_usd, fx, prev, today, ebay_n=0):
     est = gcc_estimate(g_sales, today) if g_sales else None
     cm_avg = cm[5] if cm and len(cm) > 5 and cm[5] and cm[5] > 0 else None
     if cm_avg and not (len(cm) > 3 and cm[3] and cm_avg > 3 * cm[3]):
-        cm_avg *= CM_UPLIFT
-        # Owner's choice (Dec 2026): eBay France listings in progress first (30th percentile of the fixed prices, 5+
-        # listings), when they stay within [0.6, 2] x the Cardmarket value (further away: another product matched); else
-        # Cardmarket average sale price ("Prix moyen") x CM_UPLIFT.
-        v = cm_avg
-        if EBAY_FIRST and tcg_usd and ebay_n >= 5 and cm_avg * 0.6 <= tcg_usd * fx <= cm_avg * 2:
-            v = tcg_usd * fx
+        # Cardmarket average sale price ("Prix moyen"), raw, averaged with 5 eBay France listings (already limited to
+        # [0.5, 4] x this price by build_ebay.py); fewer than 5 listings: Cardmarket x CM_UPLIFT.
+        if EBAY_MIX and tcg_usd and ebay_n >= 5:
+            v = (cm_avg + tcg_usd * fx) / 2
+        else:
+            v = cm_avg * CM_UPLIFT
         row = {'v': whole(v), 'c': 3, 's': {'c': r2(cm_avg)}}
         if est:
             row['s']['g'] = r2(est['v'])
