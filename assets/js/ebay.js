@@ -7,9 +7,9 @@ import { EBAY_API } from './edition.js?v=2.4.10-202612032320';
    2006 and in 2026): a sale or a listing counts for the reprint only when it says so, and never for the original. */
 export const markText = (s) => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
 export const REPRINT_MARK = /\b(30|25)\s?(e|eme|th|ans)\b|\b30c\b|anniv|celebration|collection classique|classic collection|reprint/;
-const GRADED = /\b(psa|pca|cgc|bgs|sgs|ccc|beckett|collect aura|gradee?|graded)\b/;
-// Same list as tools/build_ebay.py: listings of another language version.
-const FOREIGN = /\b(japon\w*|jap|jp|anglais|english|eng|korean|coreen|chinese|chinois|allemand|deutsch|german|italien|italian|espagnol|spanish)\b/;
+const GRADED = /\b(psa|pca|cgc|bgs|sgs|ccc|pgc|pgs|sfg|pgcard|pg card|mga|ags|beckett|collect aura)\s?\d*\b|\bgrad(e|ee|ed|ing)\b|\bslab\b|\bnote \d/;
+// Listings of another language version (same idea as tools/build_ebay.py).
+const FOREIGN = /\b(japon\w*|japan\w*|jap|jpn?|anglais\w*|english|eng|ang|vo|korean|kor|coreen\w*|chinese|chinois\w*|allemand\w*|deutsch|german|italien\w*|italian\w*|italiano|ita|anniversario|espagnol\w*|spanish|espanol|portugais\w*|portugues\w*|thai\w*|indonesi\w*)\b|\((it|en|de|es|us|uk|jp|pt|kr|cn)\)/;
 export const reprintOf = (a) => (/^30th-c-/.test(a.tcgdexId || '') ? '30' : /^cel25cc-/.test(a.tcgdexId || '') ? '25' : '');
 // Black-star promos (MEP, SVP…) are sold in 30th-anniversary or event boxes: "30 ans" in the title is not a reprint.
 const PROMO = /^(mep|svp|swshp|smp|xyp|bwp|dpp|np)-/;
@@ -67,7 +67,7 @@ export async function ebayListings(a, kind = 'card') {
   // Keep only real matches: every word of the name, EUR prices, no empty boxes / proxies / lots.
   const bad = /\b(vide|empty|proxy|custom|reproduction|replica|fake|lot|boite seule|carte seule)\b/i;
   // A card listing that is really a bundle or a choice between cards would skew the estimate.
-  const notSingle = /\+|&|\bau choix\b|\bcoffret|\bpokebox|\bbooster|\bdisplay\b|\betb\b|\bkit\b|\bcadre\b|\blots?\b|\bx\s?[2-9]\b|\b[2-9]\s?x\b/;
+  const notSingle = /\+|&|\bau choix\b|\btableau|\bcrimp|\bmisprint|\bmiscut|\berreur d.?impression|\bporte.?cle|\bacrylique|\bsticker|\bautocollant|\bpins?\b|\bfigurine|\bpeluche|\bmagnet|\bplaymat|\btapis|\bclasseur|\bjumbo|\bgeante?\b|\boversize|\bcarte metal|\bmetal card|\ben metal|\bart ?card|\bfan ?art|\bstamp|\btampon|\bset complet|\bcomplet\b|\bpas de double|\bcoffret|\bpokebox|\bbooster|\bdisplay\b|\betb\b|\bkit\b|\bcadre\b|\blots?\b|\bx\s?[2-9]\b|\b[2-9]\s?x\b/;
   // Same card only: the full number (11/113, not 11/107), the same edition (original vs 30th reprint) and,
   // for a raw card, no graded slab.
   const [n0, total0] = isCard && a.num ? String(a.num).split('/').map((x) => x.trim().replace(/^0+(?=\d)/, '')) : [];
@@ -87,6 +87,8 @@ export async function ebayListings(a, kind = 'card') {
     // Another number in the title (11/107, 11/128) is another card; no number at all is only accepted for a
     // reprint listed by its collection ("Metalosse 30 ans").
     if (numRe && !numRe.test(t) && (/\d+\s*\/\s*\d+/.test(t) || !(r && REPRINT_MARK.test(markText(x.title))))) return false;
+    // A second x/y number in the title ("Lugia 149/147 … 29/30") is another card listed next to this one.
+    if (numRe && (t.match(/\d+\s*\/\s*\d+/g) || []).length > 1) return false;
     if (soloRe && (!soloRe.test(t) || /\d+\s*\/\s*\d+/.test(t))) return false;
     if (notSingle.test(t)) return false;
     if (raw && GRADED.test(t)) return false;

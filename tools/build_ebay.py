@@ -3,7 +3,8 @@
 
 Reads the Cloudflare Worker that already holds the eBay keys (no secret here). Only fixed-price listings in EUR whose
 title carries every word of the product name; lots, empty boxes, proxies and foreign-language versions are dropped.
-Cote rule (owner's choice, 3 Dec 2026, same as assets/js/ebay.js ebayMean5): listings far from the Cardmarket average
+Listings of another set, a card pulled from the product (x/y number), another language or with an acrylic case are
+dropped, and the same listing counts once. Cote rule (owner's choice, 3 Dec 2026, same as assets/js/ebay.js ebayMean5): listings far from the Cardmarket average
 price (under half or over 4 times: another product) are dropped, then the value is the average of the 5 middle ones;
 a product needs at least 5 listings. build_market.py averages it with Cardmarket.
 Row: {id: [average of 5 listings, number of listings kept]}.
@@ -21,16 +22,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'assets/data'
 WORKER = 'https://ebay-proxy.axel-ger.workers.dev/'
-BAD = re.compile(r'\b(vide|empty|proxy|custom|reproduction|replica|fake|lot|lots|boite seule|carte seule|japon\w*|jap|jp|'
-                 r'anglais|english|eng|korean|coreen|chinese|chinois|allemand|deutsch|german|italien|italian|espagnol|spanish)\b')
+BAD = re.compile(r'\b(vide|empty|proxy|custom|reproduction|replica|fake|lot|lots|boite seule|carte seule|japon\w*|japan\w*|jap|jpn?|'
+                 r'anglais\w*|english|eng|vo|korean|coreen\w*|chinese|chinois\w*|allemand\w*|deutsch|german|italien\w*|italian\w*|'
+                 r'italiano|anniversario|espagnol\w*|spanish|portugais\w*|thai\w*|acrylique|sortie de booster|artset|art set|demi\w*|descell\w*|ouvert\w*|ang|'
+                 r'grade\w*|graded|psa|pca|cgc|ca \d+)\b'
+                 r'|\((it|en|de|es|us|uk|jp|pt|kr|cn)\)'
+                 r'|\b\d{1,3} ?/ ?\d{2,3}\b')   # a card number (245/091): a card pulled from the product, not the product
+# Names of the series, written in the titles of products of every set of the series: never a sign of another set.
+SERIES = {'mega evolution', 'ecarlate et violet', 'epee et bouclier', 'soleil et lune', 'noir blanc', 'diamant perle', 'xy'}
+SET_NAMES = []   # every set name of the catalogue, folded (main); a title naming another set is another product
 # Other product types a listing must NOT be when we price this category (a "Booster Célébrations" search also returns
 # coffrets, ETB and displays that contain the word booster: they pulled the median up).
 OTHER = {
-    'Booster': r'coffret|etb|display|bundle|blister|tripack|tri pack|duo|pokebox|deck|tin|ultra|premium|collection|classique|classic|\d+ ?boosters|x ?\d+|36',
+    'Booster': r'coffret|etb|display|bundle|blister|tripack|tri pack|duo|pokebox|deck|tin|ultra|premium|collection|classique|classic|\d+ ?boosters?|x ?\d+|36',
     'ETB': r'display|bundle|blister|tripack|tri pack|duo|pokebox|boosters? seuls?',
     'Bundle': r'display|etb|blister|tripack|tri pack|duo|pokebox',
     'Duo Pack': r'display|etb|bundle|tripack|tri pack|pokebox',
-    'Display': r'etb|bundle|blister|tripack|tri pack|duo|pokebox|booster seul',
+    'Display': r'etb|bundle|blister|tripack|tri pack|duo|pokebox|booster seul|18 ?boosters?|kit',
     # An UPC search also returns its promo cards, empty boxes, acrylic cases, playmats and boosters taken out of it.
     'UPC': r'promos?|cartes?|protection|acrylique|playmat|tapis|vide|sans booster|reprint|booster classique|etb|case|x ?\d|\d ?x',
 }
@@ -77,6 +85,10 @@ def mean5(prices, cm=None):
     return [round(sum(v[i:i + 5]) / 5, 2), len(v)]
 
 
+def phrase(t):
+    return ' ' + ' '.join(re.split(r'[^a-z0-9]+', fold(t))).strip() + ' '
+
+
 def one(p, common=frozenset(), rivals=(), cm=None):
     """common: words in brackets shared by every version of the product ("Premium, Ultra"), not required in a title.
     rivals: words in brackets of the other versions; a title naming one of them is another version."""
@@ -99,8 +111,17 @@ def one(p, common=frozenset(), rivals=(), cm=None):
     if not items:
         return None
     prices = []
+    seen = set()
+    own_txt = phrase(name + ' ' + (p.get('s') or ''))
+    rival_sets = [n for n in SET_NAMES if n not in own_txt and n.strip() not in SERIES]
     for x in items:
+        key = (x.get('title'), x.get('price'))   # the same listing (or the same seller's copies) counts once
+        if key in seen:
+            continue
+        seen.add(key)
         t = fold(x.get('title'))
+        if any(n in phrase(x.get('title')) for n in rival_sets):
+            continue
         if x.get('currency') != 'EUR' or not x.get('price') or x['price'] <= 0 or x.get('buying') == 'auction':
             continue
         if OTHER.get(p.get('c')) and re.search(r'\b(' + OTHER[p['c']] + r')\b', t):
@@ -119,6 +140,7 @@ def one(p, common=frozenset(), rivals=(), cm=None):
 
 def main():
     products = json.loads((DATA / 'sealed.json').read_text())['products']
+    SET_NAMES[:] = sorted({phrase(p['s']) for p in products if p.get('s') and len(fold(p['s'])) >= 4})
     try:   # Cardmarket average price ("Prix moyen", row[5]) built just before (build_cm.py)
         cmp = json.loads((DATA / 'sealed-cm.json').read_text()).get('p', {})
     except Exception:
