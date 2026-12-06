@@ -96,7 +96,16 @@ export function render(main) {
       toast('Mise à jour des cotes…');
       // Cotes are set by the app only (GitHub index + Cardmarket), in server mode too (Dec 2026).
       Promise.all([refreshSealedPrices({ force: true }), refreshLocalPrices({ force: true })]).then((x) => x[1])
-        .then((r) => r && toast(`Cotes à jour : ${r.updated} carte${r.updated > 1 ? 's' : ''}${r.pending ? `, ${r.pending} à valider` : ''}`))
+        .then((r) => {
+          // Nothing ran: say why instead of staying silent (the bar would keep saying "jamais").
+          if (!r) {
+            const raw = store.get().cards.filter((c) => c.tcgdexId && (!c.grader || c.grader === 'raw')).length;
+            if (IS_STORE && !isPremium() && trialDaysLeft() <= 0) toast('Essai gratuit terminé : les cotes ne se mettent plus à jour. Entrez votre code d’accès dans Réglages.', { error: true, ms: 6000 });
+            else if (!raw) toast('Aucune carte reliée au catalogue : ajoutez vos cartes depuis la recherche pour avoir une cote automatique.', { error: true, ms: 6000 });
+            return;
+          }
+          toast(`Cotes à jour : ${r.updated} carte${r.updated > 1 ? 's' : ''}${r.pending ? `, ${r.pending} à valider` : ''}`);
+        })
         .catch((err) => toast(err.message, { error: true }))
         .finally(() => { refreshing = false; const m = document.querySelector('main.view'); if (m && location.hash.replace('#', '').replace('/', '') === '') render(m); });
     }
