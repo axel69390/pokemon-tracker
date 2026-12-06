@@ -48,6 +48,28 @@ ALIAS = {
 }
 ANNIV30 = re.compile(r'\b30 ?(e|eme|ans|th)\b|30e')   # 30th anniversary (2026) vs Célébrations = 25th anniversary (2021)
 GENERIC = {'pokemon', 'edition', 'promo', 'promos', 'coffret', 'display', 'booster', 'blister'}
+# Version words in brackets that French sellers do write; any other bracket word that is not a Pokémon name (English
+# TCGplayer words: "Legends of galar", "collector's pin", catalogue numbers) is neither searched nor required.
+FR_KEEP = {'mini', 'figurine', 'stickers', 'sticker', 'premium', 'classeur', 'poster', 'classique', 'jour', 'nuit',
+           'ultra', 'center', 'edition', '1ere', 'illimitee', 'sous', 'pins', 'pin', 'collection', 'super', 'exclusive'}
+MON = {}   # folded single-word Pokémon name (French or English) -> folded French name
+
+
+def load_mons():
+    try:
+        rows = json.loads((DATA / 'pokemon-names.json').read_text(encoding='utf-8'))
+    except Exception:
+        return
+    for r in rows:
+        fr, en = fold(r[1]).strip(), fold(r[2]).strip()
+        for n in (fr, en):
+            if re.fullmatch(r'[a-z0-9]{3,}', n):
+                MON.setdefault(n, fr if re.fullmatch(r'[a-z0-9]{3,}', fr) else n)
+
+
+def mon_forms(fr):
+    """Folded names (French, then English) of the Pokémon whose French name is fr."""
+    return [fr] + [n for n, f in MON.items() if f == fr and n != fr]
 
 
 def fold(t):
@@ -96,8 +118,18 @@ def one(p, common=frozenset(), rivals=(), cm=None):
     nw = words(name)
     alias = ALIAS.get(p.get('c'), {})
     pw = [w for w in paren_words(p) if w not in common]
-    own = [[stem(a) for a in alias.get(w, [w])] for w in pw]
-    other = [stem(a) for w in rivals if w not in pw for a in alias.get(w, [])]
+    if alias:
+        own = [[stem(a) for a in alias.get(w, [w])] for w in pw]
+        other = [stem(a) for w in rivals if w not in pw for a in alias.get(w, [])]
+        mons, other_mons, keep = [], [], []
+    else:
+        # Owner's choice (6 Dec 2026): products named by their version (Blister Rivalités Destinées (Tritosor)) are
+        # searched with it; Pokémon names are searched in French and accepted in French or English, as whole words.
+        mons = list(dict.fromkeys(MON[w] for w in pw if w in MON))
+        keep = [w for w in pw if w not in MON and w in FR_KEEP]
+        own = [[stem(w)] for w in keep]
+        other = []
+        other_mons = list(dict.fromkeys(MON[w] for w in rivals if w in MON and MON[w] not in mons))
     anniv30 = '30ᵉ' in (p.get('s') or '')
     if anniv30:
         nw = [w for w in nw if not w.startswith('anniv') and w != '30e']   # sellers write "30 ans", "30e", "30th"; ANNIV30 checks it
@@ -107,9 +139,9 @@ def one(p, common=frozenset(), rivals=(), cm=None):
     q = re.sub(r'\s+', ' ', re.sub(r'\([^)]*\)', ' ', name)).strip() + (' ' + ' '.join(sw[:2]) if sw else '') + ' pokemon'
     if alias:   # sellers write "UPC 30 ans Mentali", not "UPC 30e Anniversaire (Premium, Ultra, Jour)"
         q = re.sub(r'\s+', ' ', re.sub(r'\([^)]*\)', ' ', name)).strip().replace('30ᵉ Anniversaire', '30 ans') + ' pokemon' + ''.join(' ' + alias[w][2] for w in pw if w in alias and len(alias[w]) > 2)
-    elif anniv30:   # owner's choice (6 Dec 2026): "Coffret 30 ans pokemon figurine mewtwo", not "Coffret 30ᵉ Anniversaire"
-        # without the version: the search returned other boxes of the set and the version filter below kept too few.
-        q = re.sub(r'\s+', ' ', re.sub(r'\([^)]*\)', ' ', name)).strip().replace('30ᵉ Anniversaire', '30 ans') + ' pokemon' + ''.join(' ' + w for w in pw[:3])
+    else:   # "Coffret 30 ans pokemon figurine mewtwo", not "Coffret 30ᵉ Anniversaire" without its version
+        q = re.sub(r'\s+', ' ', re.sub(r'\([^)]*\)', ' ', name)).strip().replace('30ᵉ Anniversaire', '30 ans') + \
+            (' ' + ' '.join(sw[:2]) if sw and not anniv30 else '') + ' pokemon' + ''.join(' ' + w for w in (keep[:2] + mons[:2]))
     items = fetch(q)
     if not items:
         return None
@@ -137,12 +169,18 @@ def one(p, common=frozenset(), rivals=(), cm=None):
             continue
         if any(a in t for a in other):
             continue
+        ph = phrase(x.get('title'))
+        if mons and not all(any(' ' + f + ' ' in ph for f in mon_forms(m)) for m in mons):
+            continue
+        if any(' ' + f + ' ' in ph for m in other_mons for f in mon_forms(m)):
+            continue
         prices.append(float(x['price']))
     return mean5(prices, cm)
 
 
 def main():
     products = json.loads((DATA / 'sealed.json').read_text())['products']
+    load_mons()
     SET_NAMES[:] = sorted({phrase(p['s']) for p in products if p.get('s') and len(fold(p['s'])) >= 4})
     try:   # Cardmarket average price ("Prix moyen", row[5]) built just before (build_cm.py)
         cmp = json.loads((DATA / 'sealed-cm.json').read_text()).get('p', {})
