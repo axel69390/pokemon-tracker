@@ -107,6 +107,9 @@ def one(p, common=frozenset(), rivals=(), cm=None):
     q = re.sub(r'\s+', ' ', re.sub(r'\([^)]*\)', ' ', name)).strip() + (' ' + ' '.join(sw[:2]) if sw else '') + ' pokemon'
     if alias:   # sellers write "UPC 30 ans Mentali", not "UPC 30e Anniversaire (Premium, Ultra, Jour)"
         q = re.sub(r'\s+', ' ', re.sub(r'\([^)]*\)', ' ', name)).strip().replace('30ᵉ Anniversaire', '30 ans') + ' pokemon' + ''.join(' ' + alias[w][2] for w in pw if w in alias and len(alias[w]) > 2)
+    elif anniv30:   # owner's choice (6 Dec 2026): "Coffret 30 ans pokemon figurine mewtwo", not "Coffret 30ᵉ Anniversaire"
+        # without the version: the search returned other boxes of the set and the version filter below kept too few.
+        q = re.sub(r'\s+', ' ', re.sub(r'\([^)]*\)', ' ', name)).strip().replace('30ᵉ Anniversaire', '30 ans') + ' pokemon' + ''.join(' ' + w for w in pw[:3])
     items = fetch(q)
     if not items:
         return None
