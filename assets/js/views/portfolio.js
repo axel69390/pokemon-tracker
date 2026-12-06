@@ -99,9 +99,7 @@ export function render(main) {
         .then((r) => {
           // Nothing ran: say why instead of staying silent (the bar would keep saying "jamais").
           if (!r) {
-            const raw = store.get().cards.filter((c) => c.tcgdexId && (!c.grader || c.grader === 'raw')).length;
             if (IS_STORE && !isPremium() && trialDaysLeft() <= 0) toast('Essai gratuit terminé : les cotes ne se mettent plus à jour. Entrez votre code d’accès dans Réglages.', { error: true, ms: 6000 });
-            else if (!raw) toast('Aucune carte reliée au catalogue : ajoutez vos cartes depuis la recherche pour avoir une cote automatique.', { error: true, ms: 6000 });
             return;
           }
           toast(`Cotes à jour : ${r.updated} carte${r.updated > 1 ? 's' : ''}${r.pending ? `, ${r.pending} à valider` : ''}`);

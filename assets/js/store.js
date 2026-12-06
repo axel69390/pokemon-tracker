@@ -130,6 +130,19 @@ function localSnapshot() {
   if (h.length && h[h.length - 1].d === point.d) h[h.length - 1] = point; else h.push(point);
 }
 
+// The app's own price run is not saved on the personal server (which no longer runs its night job): kept on the
+// device and shown when it is newer, otherwise every reload from the server brought back "jamais" or an old date.
+const RUN_KEY = NS + '.lastPriceRun';
+function setPriceRun(run) {
+  state.priceRun = run;
+  try { localStorage.setItem(RUN_KEY, JSON.stringify(run)); } catch { /* private mode */ }
+}
+function keepLocalRun() {
+  let mine = null;
+  try { mine = JSON.parse(localStorage.getItem(RUN_KEY) || 'null'); } catch { /* private mode */ }
+  if (mine && mine.at && (!state.priceRun || !state.priceRun.at || mine.at > state.priceRun.at)) state.priceRun = mine;
+}
+
 export async function load() {
   status = { ...status, loading: true, error: null };
   if (!settings.isServer()) {
@@ -146,6 +159,7 @@ export async function load() {
   if (cached) { state = { ...EMPTY(), ...cached }; emit(); }
   try {
     state = { ...EMPTY(), ...(await server.load()) };
+    keepLocalRun();
     status = { loading: false, online: true, saving: false, error: null };
     writeCache();
   } catch (e) {
@@ -427,7 +441,15 @@ export async function refreshLocalPrices({ force = false, only = null, holdFr = 
   if (!only && !force && last === day) return null;
   // Raw cards only: Cardmarket prices are for ungraded cards (graded cards keep their GCC price).
   const cards = state.cards.filter((c) => c.tcgdexId && (!c.grader || c.grader === 'raw') && (!only || only.includes(c.id)));
-  if (!cards.length) return null;
+  if (!cards.length) {
+    if (only) return null;
+    // No card for Cardmarket (sealed products or graded cards only): still record the run, otherwise the home
+    // screen says "Cotes mises à jour : jamais" for ever although the sealed cotes do update.
+    setPriceRun({ at: new Date().toISOString(), updated: 0, pending: 0, skipped: 0, errors: 0, local: true });
+    try { localStorage.setItem(LOCAL_RUN_KEY, day); } catch { /* private mode */ }
+    commit();
+    return state.priceRun;
+  }
   const res = {};
   let errors = 0;
   for (let i = 0; i < cards.length; i += 4) {
@@ -480,7 +502,7 @@ export async function refreshLocalPrices({ force = false, only = null, holdFr = 
     updated++;
   });
   if (only) { commit(); return { updated, pending, errors }; }   // single-card refresh: keep the daily run untouched
-  state.priceRun = { at: new Date().toISOString(), updated, pending, skipped: 0, errors, local: true };
+  setPriceRun({ at: new Date().toISOString(), updated, pending, skipped: 0, errors, local: true });
   try { localStorage.setItem(LOCAL_RUN_KEY, day); } catch { /* private mode */ }
   commit();
   return state.priceRun;
