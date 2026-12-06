@@ -1,15 +1,24 @@
-import { settings, parseConnect } from '../settings.js?v=2.4.10-202612060614';
-import { server } from '../api.js?v=2.4.10-202612060614';
-import { store, replaceAll, replaceWatchlist, backupData, qtyOf, unitValue, costOf, worthOf } from '../store.js?v=2.4.10-202612060614';
-import { esc, icon, toast, download, confirmSheet, today, LANGS, GRADERS } from '../ui.js?v=2.4.10-202612060614';
-import { IS_STORE, APP_NAME, ICON } from '../edition.js?v=2.4.10-202612060614';
-import { langSetting, setLang } from '../i18n.js?v=2.4.10-202612060614';
-import { profileSection, bindProfile } from '../profile.js?v=2.4.10-202612060614';
-import { statusLabel, openPaywall, isPremium, isVip } from '../billing.js?v=2.4.10-202612060614';
+import { settings, parseConnect } from '../settings.js?v=2.4.10-202612060615';
+import { server } from '../api.js?v=2.4.10-202612060615';
+import { store, replaceAll, replaceWatchlist, backupData, qtyOf, unitValue, costOf, worthOf } from '../store.js?v=2.4.10-202612060615';
+import { esc, icon, toast, download, confirmSheet, today, LANGS, GRADERS } from '../ui.js?v=2.4.10-202612060615';
+import { IS_STORE, APP_NAME, ICON } from '../edition.js?v=2.4.10-202612060615';
+import { langSetting, setLang } from '../i18n.js?v=2.4.10-202612060615';
+import { profileSection, bindProfile } from '../profile.js?v=2.4.10-202612060615';
+import { statusLabel, openPaywall, isPremium, isVip } from '../billing.js?v=2.4.10-202612060615';
 
 // VERSION is the one shown to users; BUILD changes with every release (tools/release.py) and drives the reload.
 export const VERSION = '2.4.10';
-export const BUILD = '2.4.10-202612060614';
+export const BUILD = '2.4.10-202612060615';
+
+// Drops the service worker and its cached files, then reloads under a new URL: the latest published version is
+// downloaded again. The collection (local storage / server) is not touched.
+async function forceUpdate() {
+  toast('Mise à jour…');
+  try { for (const r of (await navigator.serviceWorker?.getRegistrations?.()) || []) await r.unregister(); } catch { /* unsupported */ }
+  try { for (const k of (await caches?.keys?.()) || []) await caches.delete(k); } catch { /* unsupported */ }
+  location.replace(location.pathname + '?v=' + Date.now() + location.hash);
+}
 
 export function render(main) {
   const s = settings.get();
@@ -64,7 +73,8 @@ export function render(main) {
       <div class="section-head"><h2>À propos</h2></div>
       <div class="panel" style="display:flex;gap:14px;align-items:center">
         <img src="${ICON}" alt="" width="48" height="48" style="border-radius:14px">
-        <div><b>${APP_NAME}</b> <span class="pill gold">v${VERSION}</span><br>
+        <div><b>${APP_NAME}</b> <span class="pill gold">v${VERSION}</span> <small class="muted" data-no-tr>· version du ${BUILD.slice(-12, -10)}/${BUILD.slice(-14, -12)} ${BUILD.slice(-4, -2)}h${BUILD.slice(-2)} UTC</small>
+        <button class="btn sm" data-forceupdate style="margin-left:6px">Forcer la mise à jour</button><br>
         <small class="muted" data-no-tr>${IS_STORE
           ? (document.documentElement.lang === 'en' ? 'Market prices: Cardmarket via TCGdex. Pokémon and card images are trademarks of Nintendo / Creatures / GAME FREAK / The Pokémon Company — CardVault is not affiliated with or endorsed by them.' : 'Cotes : Cardmarket via TCGdex. Pokémon et les visuels des cartes sont des marques de Nintendo / Creatures / GAME FREAK / The Pokémon Company — CardVault n’est ni affilié ni approuvé par eux.')
           : 'Cotes : Cardmarket &amp; TCGplayer via TCGdex. Pokémon est une marque de Nintendo / Creatures / GAME FREAK — application non affiliée.'}</small>
@@ -74,8 +84,9 @@ export function render(main) {
 
   if (!main._profileBound) { main._profileBound = true; bindProfile(main, () => render(main)); }
   main.onclick = async (e) => {
-    const t = e.target.closest('[data-mode],[data-export],[data-import],[data-lang],[data-paywall]');
+    const t = e.target.closest('[data-mode],[data-export],[data-import],[data-lang],[data-paywall],[data-forceupdate]');
     if (!t) return;
+    if ('forceupdate' in t.dataset) { forceUpdate(); return; }
     if ('paywall' in t.dataset) { openPaywall(); return; }
     if (t.dataset.lang) { setLang(t.dataset.lang); location.reload(); return; }
     if (t.dataset.mode) {
