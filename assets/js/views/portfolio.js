@@ -1,10 +1,10 @@
-import { store, costOf, worthOf, gainOf, qtyOf, portfolio, monthPerformers, salesSummary, series, imageOf, refreshPrices, refreshLocalPrices, refreshSealedPrices, pendingPrices } from '../store.js?v=2.4.10-202612060616';
-import { settings } from '../settings.js?v=2.4.10-202612060616';
-import { IS_STORE, APP_NAME } from '../edition.js?v=2.4.10-202612060616';
-import { isPremium, trialDaysLeft, statusLabel, openPaywall } from '../billing.js?v=2.4.10-202612060616';
-import { money, signed, pct, pill, icon, esc, trend, toast, dateFr } from '../ui.js?v=2.4.10-202612060616';
-import { renderChart, filterPeriod, PERIODS } from '../chart.js?v=2.4.10-202612060616';
-import { openDetail, openSales } from '../sheets.js?v=2.4.10-202612060616';
+import { store, costOf, worthOf, gainOf, qtyOf, portfolio, monthPerformers, salesSummary, series, imageOf, refreshPrices, refreshLocalPrices, refreshSealedPrices, pendingPrices } from '../store.js?v=2.4.10-202612060623';
+import { settings } from '../settings.js?v=2.4.10-202612060623';
+import { IS_STORE, APP_NAME } from '../edition.js?v=2.4.10-202612060623';
+import { isPremium, trialDaysLeft, statusLabel, openPaywall } from '../billing.js?v=2.4.10-202612060623';
+import { money, signed, pct, pill, icon, esc, trend, toast, dateFr } from '../ui.js?v=2.4.10-202612060623';
+import { renderChart, filterPeriod, PERIODS } from '../chart.js?v=2.4.10-202612060623';
+import { openDetail, openSales } from '../sheets.js?v=2.4.10-202612060623';
 
 let period = '1m';   // the home chart always opens on the last month (Max flattens the recent evolution)
 let perfMode = 'eur';

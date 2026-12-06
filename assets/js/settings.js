@@ -9,7 +9,7 @@ const DEFAULTS = {
   itemCols: 3,
 };
 
-import { IS_STORE } from './edition.js?v=2.4.10-202612060616';
+import { IS_STORE } from './edition.js?v=2.4.10-202612060623';
 
 let current = { ...DEFAULTS };
 try { current = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* private mode */ }
