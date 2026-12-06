@@ -73,7 +73,7 @@ export function render(main) {
       <div class="section-head"><h2>À propos</h2></div>
       <div class="panel" style="display:flex;gap:14px;align-items:center">
         <img src="${ICON}" alt="" width="48" height="48" style="border-radius:14px">
-        <div><b>${APP_NAME}</b> <span class="pill gold">v${VERSION}</span> <small class="muted" data-no-tr>· version du ${BUILD.slice(-12, -10)}/${BUILD.slice(-14, -12)} ${BUILD.slice(-4, -2)}h${BUILD.slice(-2)} UTC</small>
+        <div><b>${APP_NAME}</b> <span class="pill gold">v${VERSION}</span> <small class="muted" data-no-tr>· version du ${BUILD.slice(-6, -4)}/${BUILD.slice(-8, -6)} ${BUILD.slice(-4, -2)}h${BUILD.slice(-2)} UTC</small>
         <button class="btn sm" data-forceupdate style="margin-left:6px">Forcer la mise à jour</button><br>
         <small class="muted" data-no-tr>${IS_STORE
           ? (document.documentElement.lang === 'en' ? 'Market prices: Cardmarket via TCGdex. Pokémon and card images are trademarks of Nintendo / Creatures / GAME FREAK / The Pokémon Company — CardVault is not affiliated with or endorsed by them.' : 'Cotes : Cardmarket via TCGdex. Pokémon et les visuels des cartes sont des marques de Nintendo / Creatures / GAME FREAK / The Pokémon Company — CardVault n’est ni affilié ni approuvé par eux.')
