@@ -1,15 +1,15 @@
-import { settings, parseConnect } from '../settings.js?v=2.4.10-202612060615';
-import { server } from '../api.js?v=2.4.10-202612060615';
-import { store, replaceAll, replaceWatchlist, backupData, qtyOf, unitValue, costOf, worthOf } from '../store.js?v=2.4.10-202612060615';
-import { esc, icon, toast, download, confirmSheet, today, LANGS, GRADERS } from '../ui.js?v=2.4.10-202612060615';
-import { IS_STORE, APP_NAME, ICON } from '../edition.js?v=2.4.10-202612060615';
-import { langSetting, setLang } from '../i18n.js?v=2.4.10-202612060615';
-import { profileSection, bindProfile } from '../profile.js?v=2.4.10-202612060615';
-import { statusLabel, openPaywall, isPremium, isVip } from '../billing.js?v=2.4.10-202612060615';
+import { settings, parseConnect } from '../settings.js?v=2.4.10-202612060616';
+import { server } from '../api.js?v=2.4.10-202612060616';
+import { store, replaceAll, replaceWatchlist, backupData, qtyOf, unitValue, costOf, worthOf } from '../store.js?v=2.4.10-202612060616';
+import { esc, icon, toast, download, confirmSheet, today, LANGS, GRADERS } from '../ui.js?v=2.4.10-202612060616';
+import { IS_STORE, APP_NAME, ICON } from '../edition.js?v=2.4.10-202612060616';
+import { langSetting, setLang } from '../i18n.js?v=2.4.10-202612060616';
+import { profileSection, bindProfile } from '../profile.js?v=2.4.10-202612060616';
+import { statusLabel, openPaywall, isPremium, isVip } from '../billing.js?v=2.4.10-202612060616';
 
 // VERSION is the one shown to users; BUILD changes with every release (tools/release.py) and drives the reload.
 export const VERSION = '2.4.10';
-export const BUILD = '2.4.10-202612060615';
+export const BUILD = '2.4.10-202612060616';
 
 // Drops the service worker and its cached files, then reloads under a new URL: the latest published version is
 // downloaded again. The collection (local storage / server) is not touched.
