@@ -1,11 +1,11 @@
 // Collection state, persistence (device or personal server) and portfolio maths.
-import { settings } from './settings.js?v=2.4.10-202612032338';
-import { IS_STORE, asset } from './edition.js?v=2.4.10-202612032338';
-import { server, ServerError, getCard, priceVariants, classicImage, promoImage, cmCote, CM_SRC } from './api.js?v=2.4.10-202612032338';
-import { today, uid, toast, debounce } from './ui.js?v=2.4.10-202612032338';
-import { hasAccess } from './billing.js?v=2.4.10-202612032338';
-import { ebayListings, frCote } from './ebay.js?v=2.4.10-202612032338';
-import { take, put } from './db.js?v=2.4.10-202612032338';
+import { settings } from './settings.js?v=2.4.10-202612060614';
+import { IS_STORE, asset } from './edition.js?v=2.4.10-202612060614';
+import { server, ServerError, getCard, priceVariants, classicImage, promoImage, cmCote, CM_SRC } from './api.js?v=2.4.10-202612060614';
+import { today, uid, toast, debounce } from './ui.js?v=2.4.10-202612060614';
+import { hasAccess } from './billing.js?v=2.4.10-202612060614';
+import { ebayListings, frCote } from './ebay.js?v=2.4.10-202612060614';
+import { take, put } from './db.js?v=2.4.10-202612060614';
 
 // Each edition keeps its own data, even in the same browser.
 const NS = IS_STORE ? 'cv' : 'pdx';
@@ -325,7 +325,11 @@ function applyFr(c, fixed) {
 }
 export function setFrValue(id, fixed) {
   if (!FR_FROM_EBAY) return;
-  if (applyFr(find('card', id), fixed)) commit();
+  const c = find('card', id);
+  // Detail sheet: wait for the Cardmarket base (a card just added may not have it yet), otherwise the cote would be
+  // eBay alone, without the Cardmarket average nor the band; the daily run covers cards Cardmarket does not price.
+  if (!c || cmBaseOf(c) == null) return;
+  if (applyFr(c, fixed)) commit();
 }
 
 // Every card in Cote France mode, once a day (at the first opening of the app that day).
@@ -404,7 +408,7 @@ export function removeSet(id) {
 // Cardmarket cote x 1.25 (test asked by the owner, Dec 2026). 1 = off.
 const CM_UPLIFT = 1.25;   // fallback of the French cards (ebay.js CM_FALLBACK) and rule of the other raw cards
 const LOCAL_RUN_KEY = NS + '.localPriceRun.mix5';   // renamed with CM_UPLIFT (Dec 2026) so the test applies at once
-export async function refreshLocalPrices({ force = false, only = null } = {}) {
+export async function refreshLocalPrices({ force = false, only = null, holdFr = false } = {}) {
   if (!hasAccess()) return null;
   let vm = null;
   try { vm = localStorage.getItem(NS + '.vintageManual'); } catch { /* private mode */ }
@@ -464,6 +468,8 @@ export async function refreshLocalPrices({ force = false, only = null } = {}) {
     const mode = priceModeOf('card', c);
     // French cards: Cardmarket + eBay France (refreshFrPrices, right after this run); Cardmarket x CM_UPLIFT until then.
     if (FR_FROM_EBAY && ebayPriced(c) && isFrSrc(c.valueSource)) return;
+    // holdFr (card just added): the Cote France is set right after by refreshFrPrices, in one step (no interim value).
+    if (FR_FROM_EBAY && holdFr && ebayPriced(c)) return;
     const frWaiting = mode === 'fr';
     if (avg == null || (mode !== 'auto' && !frWaiting && hasValue(c))) return;
     const SRC = cm.srcLabel || CM_SRC;

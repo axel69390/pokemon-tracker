@@ -1,15 +1,15 @@
-import { settings, parseConnect } from '../settings.js?v=2.4.10-202612032338';
-import { server } from '../api.js?v=2.4.10-202612032338';
-import { store, replaceAll, replaceWatchlist, backupData, qtyOf, unitValue, costOf, worthOf } from '../store.js?v=2.4.10-202612032338';
-import { esc, icon, toast, download, confirmSheet, today, LANGS, GRADERS } from '../ui.js?v=2.4.10-202612032338';
-import { IS_STORE, APP_NAME, ICON } from '../edition.js?v=2.4.10-202612032338';
-import { langSetting, setLang } from '../i18n.js?v=2.4.10-202612032338';
-import { profileSection, bindProfile } from '../profile.js?v=2.4.10-202612032338';
-import { statusLabel, openPaywall, isPremium, isVip } from '../billing.js?v=2.4.10-202612032338';
+import { settings, parseConnect } from '../settings.js?v=2.4.10-202612060614';
+import { server } from '../api.js?v=2.4.10-202612060614';
+import { store, replaceAll, replaceWatchlist, backupData, qtyOf, unitValue, costOf, worthOf } from '../store.js?v=2.4.10-202612060614';
+import { esc, icon, toast, download, confirmSheet, today, LANGS, GRADERS } from '../ui.js?v=2.4.10-202612060614';
+import { IS_STORE, APP_NAME, ICON } from '../edition.js?v=2.4.10-202612060614';
+import { langSetting, setLang } from '../i18n.js?v=2.4.10-202612060614';
+import { profileSection, bindProfile } from '../profile.js?v=2.4.10-202612060614';
+import { statusLabel, openPaywall, isPremium, isVip } from '../billing.js?v=2.4.10-202612060614';
 
 // VERSION is the one shown to users; BUILD changes with every release (tools/release.py) and drives the reload.
 export const VERSION = '2.4.10';
-export const BUILD = '2.4.10-202612032338';
+export const BUILD = '2.4.10-202612060614';
 
 export function render(main) {
   const s = settings.get();
