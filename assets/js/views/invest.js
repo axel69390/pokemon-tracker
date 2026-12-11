@@ -4,7 +4,9 @@ import { money, signed, pct, pill, icon, esc, dateFr, openSheet, toast, trend } 
 import { renderChart, sparkline, filterPeriod, PERIODS } from '../chart.js?v=2.4.10-202612060623';
 import { openDetail, openSell } from '../sheets.js?v=2.4.10-202612060623';
 import { hasAccess, openPaywall } from '../billing.js?v=2.4.10-202612060623';
-import { searchCards, cardImage } from '../api.js?v=2.4.10-202612060623';
+import { searchCards, cardImage, links } from '../api.js?v=2.4.10-202612060623';
+import { ebayListings } from '../ebay.js?v=2.4.10-202612060623';
+import { EBAY_API } from '../edition.js?v=2.4.10-202612060623';
 import { searchSealed, sealedImage } from '../sealed.js?v=2.4.10-202612060623';
 import { settings } from '../settings.js?v=2.4.10-202612060623';
 
@@ -439,10 +441,53 @@ function openWatchAdd() {
   input.focus();
 }
 
+/* ---------- Listings available now (eBay France), cheapest first ----------
+   Display only: the cote rule is not touched (store.js priceOfWatch). Same matching as the cote
+   (ebay.js ebayListings: exact card, number and edition, French, raw; sealed: every word of the name). */
+const OFFERS_SHOWN = 8;
+const offersCache = new Map();   // watch id -> { at, items } | { at, error }, kept 15 min (same as the proxy cache)
+async function offersOf(w) {
+  const c = offersCache.get(w.id);
+  if (c && Date.now() - c.at < 15 * 60e3) return c;
+  const a = w.kind === 'card' ? { name: w.name, num: w.num, tcgdexId: w.tcgdexId, lang: w.tcgLang || 'fr' } : { name: w.name };
+  let r;
+  try {
+    const { items } = await ebayListings(a, w.kind === 'card' ? 'card' : 'item');
+    r = { at: Date.now(), items: [...items].sort((x, y) => x.price - y.price) };
+  } catch (e) { r = { at: Date.now(), error: e.message }; }
+  offersCache.set(w.id, r);
+  return r;
+}
+function offersHtml(w, offers) {
+  if (!EBAY_API) return '';
+  const all = links.ebayLive({ name: w.name, num: w.num, kind: w.kind, set: w.kind === 'card' ? '' : w.set });
+  let inner;
+  if (!offers) inner = '<div class="loading"><div class="spinner"></div></div>';
+  else if (offers.error) inner = '<div class="empty" style="padding:18px"><p style="margin:0">Annonces indisponibles pour le moment.</p></div>';
+  else if (!offers.items.length) inner = '<div class="empty" style="padding:18px"><p style="margin:0">Aucune annonce correspondante en vente en ce moment.</p></div>';
+  else {
+    inner = `<div class="list">${offers.items.slice(0, OFFERS_SHOWN).map((x) => {
+      const tags = [x.buying === 'auction' ? 'Enchère' : 'Achat immédiat', x.condition].filter(Boolean);
+      const good = w.target && x.price <= w.target ? '<span class="pill up">Sous le prix visé</span>'
+        : w.price != null && x.price < w.price ? '<span class="pill gold">Sous la cote</span>' : '';
+      return `<a class="row" href="${esc(x.url)}" target="_blank" rel="noopener">
+        ${x.image ? `<img class="thumb ${w.kind === 'item' ? 'sq' : ''}" src="${esc(x.image)}" alt="" decoding="async">` : `<span class="thumb ${w.kind === 'item' ? 'sq' : ''}"></span>`}
+        <span class="main"><b>${esc(x.title)}</b><small>${esc(tags.join(' · '))}</small></span>
+        <span class="end"><b class="num">${money(x.price)}</b>${good}</span></a>`;
+    }).join('')}</div>
+      <p class="note">${offers.items.length} annonce${offers.items.length > 1 ? 's' : ''} eBay France du même produit${w.kind === 'card' && (w.tcgLang || 'fr') === 'fr' ? ' (carte française, non gradée)' : ''}, les moins chères d’abord. Prix hors frais de port ; une enchère peut encore monter.</p>`;
+  }
+  return `<div class="section"><div class="section-head"><h2>Annonces disponibles</h2><span class="pill">eBay France</span></div>${inner}
+    <div class="links" style="margin-top:10px"><a class="link-card" href="${esc(all)}" target="_blank" rel="noopener"><span class="lg" style="background:#fff;color:#0064d2">eB</span><span>Toutes les annonces<small>Sur eBay, prix croissants</small></span></a></div></div>`;
+}
+
 function openWatchDetail(id) {
   const sheet = openSheet({ title: 'Surveillance', full: true, onClose: () => off() });
   let per = 'max';
+  let offers = null;
   const off = store.on(() => draw());
+  const w0 = watchlist().find((x) => x.id === id);
+  if (w0 && EBAY_API) offersOf(w0).then((r) => { offers = r; if (!sheet.closed) draw(); });
   function draw() {
     const w = watchlist().find((x) => x.id === id);
     if (!w) { sheet.close(); return; }
@@ -472,6 +517,7 @@ function openWatchDetail(id) {
           <label class="field"><div class="suffix" data-suffix="€"><input name="target" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Je l’achète à partir de…" value="${w.target != null ? w.target : ''}"></div></label>
           <button class="btn primary" type="submit">${icon('check')}Enregistrer</button></form>
         <p class="note">Quand le prix passe sous ce montant, la carte affiche « Objectif atteint » dans la liste.</p></div>
+      ${offersHtml(w, offers)}
       <div class="sticky-actions"><div class="btn-row"><button class="btn danger" data-wdel>Ne plus surveiller</button></div></div>`);
     renderChart(sheet.body.querySelector('#w-chart'), filterPeriod(pts, per), [
       ...(w.target ? [{ key: 'target', label: 'Prix visé', color: '#34d399', dashed: true, width: 1.4 }] : []),

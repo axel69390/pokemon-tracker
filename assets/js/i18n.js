@@ -68,6 +68,9 @@ const EN = {
   'Cote manuelle': 'Manual price', 'Supprimé de la collection': 'Removed from collection', 'Valeur mise à jour ': 'Value updated',
   'Cote France : mise à jour le lundi et le jeudi': 'France price: updated on Mondays and Thursdays',
   'Cote suivie': 'Tracked price', 'Suivre': 'Track', 'Cote France estimée': 'Estimated France price',
+  'Annonces disponibles': 'Listings available', 'Achat immédiat': 'Buy It Now', 'Enchère': 'Auction', 'Sous le prix visé': 'Below target', 'Sous la cote': 'Below price',
+  'Toutes les annonces': 'All listings', 'Sur eBay, prix croissants': 'On eBay, lowest price first', 'Annonces indisponibles pour le moment.': 'Listings unavailable right now.',
+  'Aucune annonce correspondante en vente en ce moment.': 'No matching listing for sale right now.',
   'Mettre en veille': 'Add to watchlist', 'En veille': 'Watching', '✓ En veille': '✓ Watching', '+ Veille': '+ Watch',
 
   // Form
