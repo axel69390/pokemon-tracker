@@ -88,7 +88,7 @@ export function openDetail(kind, id) {
             <button data-mode="fr" class="${priceModeOf(kind, a) === 'fr' ? 'on' : ''}">France</button>
             <button data-mode="cm" class="${priceModeOf(kind, a) === 'auto' ? 'on' : ''}">Cardmarket</button>
             <button data-mode="manual" class="${priceModeOf(kind, a) === 'manual' ? 'on' : ''}">Manuelle</button></div>`
-          : kind === 'card' || (a.market && a.market.src === 'GCC') ? `<div class="seg small" style="width:170px">
+          : kind === 'card' || (a.market && a.market.src === 'GCC') || (kind === 'item' && a.tcgplayerId) ? `<div class="seg small" style="width:170px">
             <button data-mode="auto" class="${priceModeOf(kind, a) === 'auto' ? 'on' : ''}">Auto</button>
             <button data-mode="manual" class="${priceModeOf(kind, a) === 'manual' ? 'on' : ''}">Manuelle</button></div>` : ''}</div>
         ${a.pendingValue ? `<div class="banner" style="margin:0 0 10px">${icon('info')}<div class="main"><b>Nouvelle cote proposée : ${money(a.pendingValue.v)}</b><br>
@@ -361,6 +361,7 @@ export function openDetail(kind, id) {
         if (ebay && ebay.fixed) setFrValue(id, ebay.fixed);
         else refreshFrPrices({ only: [id] }).catch(() => {});
       } else if (mode === 'cm' || (mode === 'auto' && kind === 'card')) refreshLocalPrices({ only: [id] }).catch(() => {});
+      else if (mode === 'auto' && kind === 'item' && a && a.tcgplayerId) refreshSealedPrices({ only: [id] }).catch(() => {});   // sealed: back on the market index
       toast(mode === 'fr' ? 'Cote France (eBay) : mise à jour chaque jour'
         : mode === 'cm' ? 'Cote Cardmarket : mise à jour chaque nuit'
         : mode === 'auto' ? 'Cote automatique : mise à jour chaque nuit' : 'Cote manuelle');

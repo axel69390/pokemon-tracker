@@ -1,6 +1,6 @@
 import { settings, parseConnect } from '../settings.js?v=2.4.10-202612120247';
 import { server } from '../api.js?v=2.4.10-202612120247';
-import { store, replaceAll, replaceWatchlist, backupData, qtyOf, unitValue, costOf, worthOf } from '../store.js?v=2.4.10-202612120247';
+import { store, replaceAll, replaceWatchlist, backupData, qtyOf, unitValue, costOf, worthOf, resetAutoPrices } from '../store.js?v=2.4.10-202612120247';
 import { esc, icon, toast, download, confirmSheet, today, LANGS, GRADERS } from '../ui.js?v=2.4.10-202612120247';
 import { IS_STORE, APP_NAME, ICON } from '../edition.js?v=2.4.10-202612120247';
 import { langSetting, setLang } from '../i18n.js?v=2.4.10-202612120247';
@@ -66,6 +66,7 @@ export function render(main) {
         <button class="row" data-export="csv"><span class="stat" style="padding:0;border:0;background:none"><span class="ico">${icon('download')}</span></span><span class="main"><b>Export tableur</b><small>Fichier CSV compatible Excel</small></span>${icon('chev', 'sm faint')}</button>
         <button class="row" data-import><span class="stat" style="padding:0;border:0;background:none"><span class="ico">${icon('upload')}</span></span><span class="main"><b>Restaurer une sauvegarde</b><small>Remplace la collection actuelle</small></span>${icon('chev', 'sm faint')}</button>
       </div>
+      <div class="list" style="margin-top:10px"><button class="row" data-autoall><span class="stat" style="padding:0;border:0;background:none"><span class="ico">${icon('up')}</span></span><span class="main"><b>Tout remettre en cote automatique</b><small>Cartes et scellés reliés au catalogue, y compris les valeurs saisies à la main</small></span>${icon('chev', 'sm faint')}</button></div>
       <p class="note">${d.cards.length} cartes · ${d.items.length} items · ${d.sales.length} ventes · ${d.history.length} jours d’historique</p>
     </section>
 
@@ -84,8 +85,15 @@ export function render(main) {
 
   if (!main._profileBound) { main._profileBound = true; bindProfile(main, () => render(main)); }
   main.onclick = async (e) => {
-    const t = e.target.closest('[data-mode],[data-export],[data-import],[data-lang],[data-paywall],[data-forceupdate]');
+    const t = e.target.closest('[data-mode],[data-export],[data-import],[data-lang],[data-paywall],[data-forceupdate],[data-autoall]');
     if (!t) return;
+    if ('autoall' in t.dataset) {
+      if (!await confirmSheet('Remettre toutes les cartes et tous les scellés reliés au catalogue en cote automatique ? Les valeurs saisies à la main seront remplacées par la cote du marché.', { ok: 'Tout remettre en auto' })) return;
+      toast('Mise à jour des cotes…');
+      const n = await resetAutoPrices();
+      toast(n ? `${n} cote${n > 1 ? 's' : ''} remise${n > 1 ? 's' : ''} en automatique` : 'Tout suivait déjà la cote automatique');
+      return;
+    }
     if ('forceupdate' in t.dataset) { forceUpdate(); return; }
     if ('paywall' in t.dataset) { openPaywall(); return; }
     if (t.dataset.lang) { setLang(t.dataset.lang); location.reload(); return; }
