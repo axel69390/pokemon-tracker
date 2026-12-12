@@ -320,6 +320,7 @@ export const pendingPrices = () => state.cards.filter((c) => c.pendingValue);
 // the exact card, big gaps dropped, the 5 cheapest ones; fewer than 3 listings: Cardmarket x 1.25. Whole euros, truncated.
 const FR_SRC = (count) => `Moyenne eBay France · ${count} annonces`;
 const isFrSrc = (s) => /eBay France/.test(String(s || ''));
+const isCurrentFrSrc = (s) => /^Moyenne eBay France/.test(String(s || ''));
 // Every French raw card in an automatic mode follows this rule.
 const ebayPriced = (c) => !!c && isFrRaw(c) && ['fr', 'auto'].includes(priceModeOf('card', c));
 // Cardmarket base of a card, kept by the daily Cardmarket update (30-day average, the median cote when it is missing).
@@ -363,7 +364,13 @@ export async function refreshFrPrices({ force = false, only = null } = {}) {
         try {
           const r = await ebayListings(c, 'card');
           if (applyFr(find('card', c.id), r.fixed)) updated++;
-        } catch { errors++; }
+        } catch {
+          errors++;
+          // eBay unavailable (proxy down, daily quota reached): a cote left by an older rule (« Cardmarket + eBay
+          // France », before 12 Dec 2026) must not stay; it falls back to Cardmarket x 1.25 until eBay answers again.
+          const cc = find('card', c.id);
+          if (cc && isFrSrc(cc.valueSource) && !isCurrentFrSrc(cc.valueSource) && applyFr(cc, [])) updated++;
+        }
       }));
     }
     // A run that mostly failed (proxy down, quota reached) is tried again at the next opening.
