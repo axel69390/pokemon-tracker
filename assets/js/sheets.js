@@ -95,7 +95,7 @@ export function openDetail(kind, id) {
           <small class="muted">${esc(a.pendingValue.src)} · variation de ${pct(((a.pendingValue.v - a.value) / a.value) * 100)}, à valider</small></div>
           <div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm primary" data-pending="apply">Appliquer</button><button class="btn sm" data-pending="skip">Ignorer</button></div></div>` : ''}
         <p class="note" style="margin:-4px 0 10px">${priceModeOf(kind, a) === 'fr' || (kind === 'card' && isFrRaw(a) && priceModeOf(kind, a) === 'auto')
-          ? `Cote France : moyenne des annonces eBay France de la même carte (FR, non gradée, prix fixe), gros écarts écartés ; moins de ${EST_MIN_VALUE} annonces : Cardmarket + 25 %. Mise à jour chaque jour${a.valueSource ? ` · ${esc(a.valueSource)} · ${dateFr(a.valueUpdatedAt)}` : ''}.`
+          ? `Cote France : moyenne des 5 annonces eBay France les moins chères de la même carte (FR, non gradée, prix fixe), gros écarts écartés ; moins de ${EST_MIN_VALUE} annonces : Cardmarket + 25 %. Mise à jour chaque jour${a.valueSource ? ` · ${esc(a.valueSource)} · ${dateFr(a.valueUpdatedAt)}` : ''}.`
           : priceModeOf(kind, a) === 'auto'
           ? `${kind === 'card' && (!a.grader || a.grader === 'raw') ? 'Cote Cardmarket (médiane des moyennes 7 j et 30 j et de la tendance), m' : 'M'}ise à jour automatique chaque jour${a.valueSource ? ` · ${esc(a.valueSource)} · ${dateFr(a.valueUpdatedAt)}` : ''}.`
           : 'Cote saisie par vous : elle n’est jamais modifiée automatiquement.'}</p>
@@ -254,10 +254,10 @@ export function openDetail(kind, id) {
       const m = Math.floor(v.length / 2);
       const med = v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
       inner = `${ebay.est != null ? `<div class="market" style="margin-bottom:10px">
-          <div class="m"><span><small>Moyenne des annonces FR</small><b class="num">${money(ebay.est)}</b><small style="font-weight:600">${ebay.estCount} annonces FR</small></span>${
+          <div class="m"><span><small>Moyenne des 5 moins chères</small><b class="num">${money(ebay.est)}</b><small style="font-weight:600">${ebay.estCount} annonces FR</small></span>${
             `<button class="use" title="Fixe cette cote : elle ne suivra plus le marché" data-use="${ebay.est}">Utiliser</button>`}</div>
         </div>
-        <div class="note" style="margin:-4px 0 10px">Exemplaires français non gradés à prix fixe sur eBay France, gros écarts écartés (moins de 2/3 ou plus de 1,5 fois le prix médian). C’est la cote de la carte.</div>` : ''}
+        <div class="note" style="margin:-4px 0 10px">Exemplaires français non gradés à prix fixe sur eBay France, gros écarts écartés (moins de 2/3 ou plus de 1,5 fois le prix médian) : moyenne des 5 moins chères. C’est la cote de la carte.</div>` : ''}
         <div class="market">
           <div class="m"><span><small>Médiane</small><b class="num">${money(med)}</b></span></div>
           <div class="m"><span><small>Annonces</small><b class="num">${v.length}</b></span></div>
