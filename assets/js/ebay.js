@@ -22,33 +22,36 @@ export function sameEdition(a, text) {
   return r === '30' ? !/\b25\s?(e|eme|th|ans)\b/.test(t) : !/\b30\s?(e|eme|th|ans)\b|\b30c\b/.test(t);
 }
 
-// Cote rule (owner's choice, 3 Dec 2026): cote = (Cardmarket average + average of 5 French eBay listings) / 2.
-// The 5 listings are the middle ones of the fixed-price listings of the exact product (same name, number, edition,
-// French, raw), once the ones far from Cardmarket are dropped (under half or over 4 times: another card, a lot, a
-// joke price). Fewer than 5 such listings: Cardmarket x CM_FALLBACK. Same rule in tools/build_ebay.py / build_market.py.
-export const EST_MIN_VALUE = 5;
+// Cote rule (owner's choice, 12 Dec 2026, replaces the 3 Dec mix with Cardmarket): cote = average of the French
+// eBay listings of the exact product shown in the detail sheet (same name, number, edition, French, raw, fixed price;
+// graded slabs, other languages, lots and accessories are already dropped by ebayListings). Big gaps are dropped:
+// first anything far from Cardmarket when it is known (under half or over 4 times: another card, a joke price), then
+// anything under median / OUTLIER or over median x OUTLIER. Fewer than EST_MIN_VALUE listings left: Cardmarket x CM_FALLBACK.
+export const EST_MIN_VALUE = 3;
 export const CM_FALLBACK = 1.25;
 const BAND = [0.5, 4];
-// prices: fixed prices of the matching listings; cm: Cardmarket base (30-day average). Average of the 5 middle ones.
-export function ebayMean5(prices, cm) {
-  const v = prices.filter((p) => p > 0 && (!(cm > 0) || (p >= cm * BAND[0] && p <= cm * BAND[1]))).sort((a, b) => a - b);
-  if (v.length < EST_MIN_VALUE) return { mean: null, n: v.length };
-  const i = Math.floor((v.length - EST_MIN_VALUE) / 2);
-  const five = v.slice(i, i + EST_MIN_VALUE);
-  return { mean: Math.round((five.reduce((a, b) => a + b, 0) / EST_MIN_VALUE) * 100) / 100, n: v.length };
+const OUTLIER = 1.5;
+const median = (v) => { const m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+// prices: fixed prices of the matching listings; cm: Cardmarket base (30-day average), optional.
+// Returns { mean, n (listings kept), total (listings before the gap filter) }.
+export function ebayMean(prices, cm) {
+  let v = prices.filter((p) => p > 0 && (!(cm > 0) || (p >= cm * BAND[0] && p <= cm * BAND[1]))).sort((a, b) => a - b);
+  const total = v.length;
+  if (v.length) { const md = median(v); v = v.filter((p) => p >= md / OUTLIER && p <= md * OUTLIER); }
+  if (v.length < EST_MIN_VALUE) return { mean: null, n: v.length, total };
+  return { mean: Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100, n: v.length, total };
 }
-// The cote of a French raw card: { v, n, src } ('mix' = Cardmarket + eBay, 'cm' = Cardmarket x CM_FALLBACK,
-// 'ebay' = eBay alone when Cardmarket has no price), or null.
+// The cote of a French raw card: { v, n, src } ('ebay' = average of the listings, 'cm' = Cardmarket x CM_FALLBACK), or null.
 export function frCote(prices, cm) {
-  const e = ebayMean5(prices || [], cm);
-  if (e.mean != null) return cm > 0 ? { v: (cm + e.mean) / 2, n: e.n, src: 'mix', ebay: e.mean } : { v: e.mean, n: e.n, src: 'ebay', ebay: e.mean };
+  const e = ebayMean(prices || [], cm);
+  if (e.mean != null) return { v: e.mean, n: e.n, src: 'ebay', ebay: e.mean };
   return cm > 0 ? { v: cm * CM_FALLBACK, n: e.n, src: 'cm' } : null;
 }
 
 const fold = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 // kind: 'card' | 'item'. Returns { items, fixed, est, estCount }: fixed = sorted fixed prices of the matching listings;
-// est = average of the 5 middle ones (ebayMean5, without the Cardmarket band) for a French card, null under 5.
+// est = average of the listings without the big gaps (ebayMean, without the Cardmarket band) for a French card.
 export async function ebayListings(a, kind = 'card') {
   if (!EBAY_API) return { items: [], est: null, estCount: 0 };
   const base = String(a.name || '').replace(/\([^)]*\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -96,6 +99,6 @@ export async function ebayListings(a, kind = 'card') {
     return sameEdition(a, x.title);
   });
   const fixed = items.filter((x) => x.buying !== 'auction').map((x) => x.price).sort((p, q2) => p - q2);
-  const est = isCard && a.lang === 'fr' ? ebayMean5(fixed).mean : null;
-  return { items, fixed, est, estCount: fixed.length };
+  const e = isCard && a.lang === 'fr' ? ebayMean(fixed) : null;
+  return { items, fixed, est: e ? e.mean : null, estCount: e ? e.n : fixed.length };
 }
