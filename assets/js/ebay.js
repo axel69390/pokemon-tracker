@@ -26,8 +26,10 @@ export function sameEdition(a, text) {
 // eBay listings of the exact product shown in the detail sheet (same name, number, edition, French, raw, fixed price;
 // graded slabs, other languages, lots and accessories are already dropped by ebayListings). Big gaps are dropped:
 // first anything far from Cardmarket when it is known (under half or over 4 times: another card, a joke price), then
-// anything under median / OUTLIER or over median x OUTLIER. Fewer than EST_MIN_VALUE listings left: Cardmarket x CM_FALLBACK.
+// anything under median / OUTLIER or over median x OUTLIER. The cote is the average of the CHEAPEST listings left (at most
+// EST_TAKE, owner's choice 12 Dec 2026). Fewer than EST_MIN_VALUE listings left: Cardmarket x CM_FALLBACK.
 export const EST_MIN_VALUE = 3;
+export const EST_TAKE = 5;
 export const CM_FALLBACK = 1.25;
 const BAND = [0.5, 4];
 const OUTLIER = 1.5;
@@ -39,7 +41,8 @@ export function ebayMean(prices, cm) {
   const total = v.length;
   if (v.length) { const md = median(v); v = v.filter((p) => p >= md / OUTLIER && p <= md * OUTLIER); }
   if (v.length < EST_MIN_VALUE) return { mean: null, n: v.length, total };
-  return { mean: Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100, n: v.length, total };
+  const low = v.slice(0, EST_TAKE);   // v is sorted: the cheapest ones
+  return { mean: Math.round((low.reduce((a, b) => a + b, 0) / low.length) * 100) / 100, n: v.length, total };
 }
 // The cote of a French raw card: { v, n, src } ('ebay' = average of the listings, 'cm' = Cardmarket x CM_FALLBACK), or null.
 export function frCote(prices, cm) {

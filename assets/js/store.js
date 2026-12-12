@@ -317,7 +317,7 @@ export function priceModeOf(kind, a) {
 export const pendingPrices = () => state.cards.filter((c) => c.pendingValue);
 
 // Cote of the French raw cards (owner's choice, 12 Dec 2026, ebay.js frCote): average of the French eBay listings of
-// the exact card, big gaps dropped; fewer than 3 listings: Cardmarket x 1.25. Whole euros, truncated.
+// the exact card, big gaps dropped, the 5 cheapest ones; fewer than 3 listings: Cardmarket x 1.25. Whole euros, truncated.
 const FR_SRC = (count) => `Moyenne eBay France · ${count} annonces`;
 const isFrSrc = (s) => /eBay France/.test(String(s || ''));
 // Every French raw card in an automatic mode follows this rule.
@@ -347,7 +347,7 @@ export function setFrValue(id, fixed) {
 }
 
 // Every card in Cote France mode, once a day (at the first opening of the app that day).
-const FR_RUN_KEY = NS + '.frPriceRun.avg';   // renamed with each change of rule (12 Dec 2026) so it applies at once
+const FR_RUN_KEY = NS + '.frPriceRun.low5';   // renamed with each change of rule (12 Dec 2026) so it applies at once
 const FR_FROM_EBAY = true;   // false: every card on Cardmarket x CM_UPLIFT only
 let frRunning = null;
 export async function refreshFrPrices({ force = false, only = null } = {}) {
@@ -580,7 +580,7 @@ settings.on((c) => { if (connSig(c) !== sig) { sig = connSig(c); load(); } });
    Kept on this device (own storage key, never mixed with the portfolio or its totals). One price point per day
    (Cardmarket average price for cards, the market index for sealed products), up to ~10 years of history. */
 const WL_KEY = NS + '.watchlist';
-const WL_RUN = NS + '.watchlistRun.avg';   // renamed with each change of rule (12 Dec 2026) so it runs at once
+const WL_RUN = NS + '.watchlistRun.low5';   // renamed with each change of rule (12 Dec 2026) so it runs at once
 // Stored in IndexedDB like the collection (up to ~10 years of daily prices per entry does not fit in localStorage).
 let wl = [];
 const wlReady = take(WL_KEY).then((r) => { if (Array.isArray(r.value)) wl = r.value; }).catch(() => {}).then(() => emit());

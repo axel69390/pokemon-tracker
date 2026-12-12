@@ -103,6 +103,7 @@ def paren_words(p):
 # big gaps dropped (outside [0.5, 4] x Cardmarket when known, then outside [median / 1.5, median x 1.5]); fewer than
 # EST_MIN listings left: no eBay value (build_market.py then uses Cardmarket x 1.25).
 EST_MIN = 3
+EST_TAKE = 5   # owner's choice (12 Dec 2026): average of the 5 cheapest listings left
 OUTLIER = 1.5
 
 
@@ -114,7 +115,8 @@ def ebay_mean(prices, cm=None):
         v = [x for x in v if md / OUTLIER <= x <= md * OUTLIER]
     if len(v) < EST_MIN:
         return None
-    return [round(sum(v) / len(v), 2), len(v)]
+    low = v[:EST_TAKE]   # v is sorted: the cheapest ones
+    return [round(sum(low) / len(low), 2), len(v)]
 
 
 def phrase(t):
