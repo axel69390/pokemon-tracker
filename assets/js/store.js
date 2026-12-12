@@ -316,9 +316,9 @@ export function priceModeOf(kind, a) {
 }
 export const pendingPrices = () => state.cards.filter((c) => c.pendingValue);
 
-// Cote of the French raw cards (owner's choice, 3 Dec 2026, ebay.js frCote): (Cardmarket 30-day average + average of
-// 5 French eBay listings of the exact card) / 2; fewer than 5 listings: Cardmarket x 1.25. Whole euros, truncated.
-const FR_SRC = (count) => `Cardmarket + eBay France · ${count} annonces`;
+// Cote of the French raw cards (owner's choice, 12 Dec 2026, ebay.js frCote): average of the French eBay listings of
+// the exact card, big gaps dropped; fewer than 3 listings: Cardmarket x 1.25. Whole euros, truncated.
+const FR_SRC = (count) => `Moyenne eBay France · ${count} annonces`;
 const isFrSrc = (s) => /eBay France/.test(String(s || ''));
 // Every French raw card in an automatic mode follows this rule.
 const ebayPriced = (c) => !!c && isFrRaw(c) && ['fr', 'auto'].includes(priceModeOf('card', c));
@@ -347,7 +347,7 @@ export function setFrValue(id, fixed) {
 }
 
 // Every card in Cote France mode, once a day (at the first opening of the app that day).
-const FR_RUN_KEY = NS + '.frPriceRun.mix5';   // renamed with each change of rule (3 Dec 2026) so it applies at once
+const FR_RUN_KEY = NS + '.frPriceRun.avg';   // renamed with each change of rule (12 Dec 2026) so it applies at once
 const FR_FROM_EBAY = true;   // false: every card on Cardmarket x CM_UPLIFT only
 let frRunning = null;
 export async function refreshFrPrices({ force = false, only = null } = {}) {
@@ -488,7 +488,7 @@ export async function refreshLocalPrices({ force = false, only = null, holdFr = 
     const avg = base > 0 ? whole(r2(base * CM_UPLIFT)) : null;
     // Cote France cards keep the Cardmarket cote until eBay France has enough listings to price them.
     const mode = priceModeOf('card', c);
-    // French cards: Cardmarket + eBay France (refreshFrPrices, right after this run); Cardmarket x CM_UPLIFT until then.
+    // French cards: average of the eBay France listings (refreshFrPrices, right after this run); Cardmarket x CM_UPLIFT until then.
     if (FR_FROM_EBAY && ebayPriced(c) && isFrSrc(c.valueSource)) return;
     // holdFr (card just added): the Cote France is set right after by refreshFrPrices, in one step (no interim value).
     if (FR_FROM_EBAY && holdFr && ebayPriced(c)) return;
@@ -580,7 +580,7 @@ settings.on((c) => { if (connSig(c) !== sig) { sig = connSig(c); load(); } });
    Kept on this device (own storage key, never mixed with the portfolio or its totals). One price point per day
    (Cardmarket average price for cards, the market index for sealed products), up to ~10 years of history. */
 const WL_KEY = NS + '.watchlist';
-const WL_RUN = NS + '.watchlistRun.mix5';   // renamed: the switch to Cardmarket 30 d x 1.25 (Dec 2026) runs at once
+const WL_RUN = NS + '.watchlistRun.avg';   // renamed with each change of rule (12 Dec 2026) so it runs at once
 // Stored in IndexedDB like the collection (up to ~10 years of daily prices per entry does not fit in localStorage).
 let wl = [];
 const wlReady = take(WL_KEY).then((r) => { if (Array.isArray(r.value)) wl = r.value; }).catch(() => {}).then(() => emit());
@@ -625,6 +625,7 @@ async function priceOfWatch(w) {
       let fixed = [];
       try { fixed = (await ebayListings({ name: w.name, num: w.num, tcgdexId: w.tcgdexId, lang: 'fr' }, 'card')).fixed || []; } catch { /* eBay unavailable: Cardmarket x 1.25 */ }
       const r = frCote(fixed, base);
+      // Source label kept as 'mix5' on purpose: a new label would wipe the curve already recorded.
       return r ? { p: wholeEur(r.v), src: 'mix5' } : null;
     }
     return base ? { p: wholeEur(base * CM_UPLIFT), src: 'cm125' } : null;

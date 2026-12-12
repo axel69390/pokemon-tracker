@@ -99,12 +99,22 @@ def paren_words(p):
     return words(' '.join(re.findall(r'\(([^)]*)\)', p['n'])))
 
 
-def mean5(prices, cm=None):
+# Owner's choice (12 Dec 2026, same rule as the cards, assets/js/ebay.js ebayMean): average of the matching listings,
+# big gaps dropped (outside [0.5, 4] x Cardmarket when known, then outside [median / 1.5, median x 1.5]); fewer than
+# EST_MIN listings left: no eBay value (build_market.py then uses Cardmarket x 1.25).
+EST_MIN = 3
+OUTLIER = 1.5
+
+
+def ebay_mean(prices, cm=None):
     v = sorted(x for x in prices if x > 0 and (not cm or cm * 0.5 <= x <= cm * 4))
-    if len(v) < 5:
+    if v:
+        n = len(v)
+        md = v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2
+        v = [x for x in v if md / OUTLIER <= x <= md * OUTLIER]
+    if len(v) < EST_MIN:
         return None
-    i = (len(v) - 5) // 2
-    return [round(sum(v[i:i + 5]) / 5, 2), len(v)]
+    return [round(sum(v) / len(v), 2), len(v)]
 
 
 def phrase(t):
@@ -175,7 +185,7 @@ def one(p, common=frozenset(), rivals=(), cm=None):
         if any(' ' + f + ' ' in ph for m in other_mons for f in mon_forms(m)):
             continue
         prices.append(float(x['price']))
-    return mean5(prices, cm)
+    return ebay_mean(prices, cm)
 
 
 def main():
@@ -210,7 +220,7 @@ def main():
     if len(rows) < 20:
         sys.exit(f'Only {len(rows)} eBay rows: keeping the previous file')
     (DATA / 'sealed-ebay.json').write_text(json.dumps({'built': date.today().isoformat(), 'v': 1, 'p': rows}, separators=(',', ':')))
-    print(f'eBay: {len(rows)} / {len(products)} products with 5+ listings')
+    print(f'eBay: {len(rows)} / {len(products)} products with 3+ listings')
 
 
 if __name__ == '__main__':

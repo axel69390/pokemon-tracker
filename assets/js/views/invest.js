@@ -497,7 +497,7 @@ function openWatchDetail(id) {
     const hi = pts.length ? Math.max(...pts.map((p) => p.price)) : null;
     sheet.setTitle(w.name);
     sheet.render(`
-      <div class="inv-head"><div><div class="faint" style="font-size:12px;font-weight:800">PRIX ACTUEL · CARDMARKET (PRIX MOYEN)</div>
+      <div class="inv-head"><div><div class="faint" style="font-size:12px;font-weight:800">PRIX ACTUEL · ${w.kind === 'card' && (w.tcgLang || 'fr') === 'fr' ? 'MOYENNE DES ANNONCES EBAY FRANCE' : w.kind === 'card' ? 'CARDMARKET + 25 %' : 'COTE DU MARCHÉ'}</div>
         <div class="v num">${w.price != null ? money(w.price) : '—'}</div>
         <div class="kpis">${ch != null ? pill(ch, pct(ch * 100) + ' depuis le ' + dateFr(w.startAt || w.added)) : ''}</div></div></div>
       <div class="panel" style="padding:10px 12px;margin-top:14px">
