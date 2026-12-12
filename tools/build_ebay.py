@@ -177,7 +177,8 @@ def one(p, common=frozenset(), rivals=(), cm=None):
             continue
         if anniv30 and not ANNIV30.search(t):
             continue
-        if BAD.search(t) or not all(stem(w) in t for w in nw) or not all(any(a in t for a in al) for al in own):
+        # "Lot de (6) boosters" is how the French bundle box is labelled, not a lot of several products.
+        if BAD.search(re.sub(r'\blot de (\d+ )?boosters?\b', 'boosters', t)) or not all(stem(w) in t for w in nw) or not all(any(a in t for a in al) for al in own):
             continue
         if any(a in t for a in other):
             continue

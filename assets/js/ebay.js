@@ -91,11 +91,13 @@ export async function ebayListings(a, kind = 'card') {
     const key = x && x.title + '|' + x.price;    // the same listing comes back from both searches
     if (!x || seen.has(key)) return false;
     seen.add(key);
-    const t = fold(x.title);
+    // "Lot de (6) boosters" is how the French bundle box is labelled, not a lot of several products.
+    const t = isCard ? fold(x.title) : fold(x.title).replace(/\blot de (\d+ )?boosters?\b/g, 'boosters');
     if (x.currency !== 'EUR' || !(x.price > 0) || !words.every((w) => t.includes(w)) || bad.test(t)) return false;
     if (!isCard) {
       // Same exclusions as tools/build_ebay.py: opened or partial products, displays for an acrylic case, other languages.
       if (/\b(ouvert\w*|descell\w*|demi\w*|art ?set|acrylique|sortie de booster|gradee?|psa)\b/.test(t)) return false;
+      if (/\bx\s?[2-9]\b|\b[2-9]\s?x\b|\b[2-9] (bundles?|coffrets?|etbs?|displays?)\b/.test(t)) return false;   // several products
       if ((a.lang || 'fr') === 'fr' && FOREIGN.test(t)) return false;
       return !anniv30 || /\b30 ?(e|eme|ans|th)\b|30e|\b30 ?anniv/.test(t);
     }
