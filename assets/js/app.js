@@ -1,8 +1,8 @@
 // Pokédex Invest / CardVault — entry point & router.
 import { startAutoTranslate } from './i18n.js?v=2.4.10-202612120257';
 import { IS_STORE, APP_NAME, ICON, asset } from './edition.js?v=2.4.10-202612120257';
-import { checkPurchases, trialStart } from './billing.js?v=2.4.10-202612120257';
-import { store, load, refreshLocalPrices, refreshSealedPrices, refreshFrPrices, backupData } from './store.js?v=2.4.10-202612120257';
+import { checkPurchases, trialStart, hasAccess } from './billing.js?v=2.4.10-202612120257';
+import { store, load, refreshLocalPrices, refreshSealedPrices, refreshFrPrices, backupData, resetAutoPrices } from './store.js?v=2.4.10-202612120257';
 import { icon, esc, download, today, closeAllSheets } from './ui.js?v=2.4.10-202612120257';
 import { settings } from './settings.js?v=2.4.10-202612120257';
 import { avatarHtml } from './profile.js?v=2.4.10-202612120257';
@@ -117,7 +117,16 @@ window.addEventListener('hashchange', route);
 startAutoTranslate();
 if (IS_STORE) { trialStart(); checkPurchases().then(() => { if (current && current.def.live) current.def.view.render(current.main, current.r); }); }
 route();
-load().then(() => Promise.all([refreshLocalPrices(), refreshSealedPrices()])).then(() => refreshFrPrices()).catch(() => {});
+// Owner's rule (12 Dec 2026): everything follows the automatic cote except the Base Set 1st edition cards; applied
+// once on each device (values typed by hand included), then the usual daily updates.
+const AUTO_ALL_KEY = (IS_STORE ? 'cv' : 'pdx') + '.autoAll.2026-12-12';
+load().then(async () => {
+  let done = true;
+  try { done = !!localStorage.getItem(AUTO_ALL_KEY); } catch { /* private mode */ }
+  if (!done && hasAccess()) { try { localStorage.setItem(AUTO_ALL_KEY, '1'); } catch { /* ignore */ } await resetAutoPrices(); return; }
+  await Promise.all([refreshLocalPrices(), refreshSealedPrices()]);
+  await refreshFrPrices();
+}).catch(() => {});
 
 // Refresh when the app comes back to the foreground (another device may have edited the collection).
 document.addEventListener('visibilitychange', () => {
