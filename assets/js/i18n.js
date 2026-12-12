@@ -68,7 +68,7 @@ const EN = {
   'Cote manuelle': 'Manual price', 'Supprimé de la collection': 'Removed from collection', 'Valeur mise à jour ': 'Value updated',
   'Cote France : mise à jour le lundi et le jeudi': 'France price: updated on Mondays and Thursdays',
   'Cote suivie': 'Tracked price', 'Suivre': 'Track', 'Cote France estimée': 'Estimated France price',
-  'Tout remettre en cote automatique': 'Put everything back on automatic prices', 'Cartes et scellés reliés au catalogue, y compris les valeurs saisies à la main': 'Cards and sealed products linked to the catalogue, values typed by hand included', 'Tout remettre en auto': 'Switch all to automatic',
+  'Tout remettre en cote automatique': 'Put everything back on automatic prices', 'Cartes et scellés reliés au catalogue, y compris les valeurs saisies à la main (sauf Set de base 1re édition)': 'Cards and sealed products linked to the catalogue, values typed by hand included (except Base Set 1st edition)', 'Tout remettre en auto': 'Switch all to automatic',
   'Annonces disponibles': 'Listings available', 'Achat immédiat': 'Buy It Now', 'Enchère': 'Auction', 'Sous le prix visé': 'Below target', 'Sous la cote': 'Below price',
   'Toutes les annonces': 'All listings', 'Sur eBay, prix croissants': 'On eBay, lowest price first', 'Annonces indisponibles pour le moment.': 'Listings unavailable right now.',
   'Aucune annonce correspondante en vente en ce moment.': 'No matching listing for sale right now.',

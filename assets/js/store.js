@@ -298,6 +298,10 @@ export function deleteSale(id) {
    vintage ones, unless the user picked Cardmarket ('cm') or manual. Cardmarket's price guide mixes every language
    and French copies sell higher (Noctali-ex MEP 110: 89 € on the guide, French offers from 110 €). */
 const MODERN = /^(me\d|me0|mep|30th|sv|swsh|sm\d|sm1|smp|xy|bw|svp)/i;
+// Owner's rule (12 Dec 2026): the values of the Base Set 1st edition cards are never touched by the app (no
+// automatic cote, not switched by « Tout remettre en cote automatique »); everything else follows the automatic cote.
+export const isBase1First = (a) => !!a && (/^base1-/.test(a.tcgdexId || '') || /^(set de base|base set|base)$/i.test(String(a.set || '').trim()))
+  && /1(re|ère|st)?\s*[ée]d|edition ?1|1st|first/i.test(`${a.variant || ''} ${a.tcgdexVariant || ''}`);
 export const isFrRaw = (a) => (!a.grader || a.grader === 'raw') && a.lang === 'fr' && !!a.tcgdexId;
 export function priceModeOf(kind, a) {
   if (kind !== 'card') return a.priceMode === 'cm' ? 'auto' : a.priceMode || 'manual';
@@ -320,8 +324,9 @@ export const pendingPrices = () => state.cards.filter((c) => c.pendingValue);
 // the exact card, big gaps dropped, the 5 cheapest ones; fewer than 3 listings: Cardmarket x 1.25. Whole euros, truncated.
 const FR_SRC = (count) => `Moyenne eBay France · ${count} annonces`;
 const isFrSrc = (s) => /eBay France/.test(String(s || ''));
+const isCurrentFrSrc = (s) => /^Moyenne eBay France/.test(String(s || ''));
 // Every French raw card in an automatic mode follows this rule.
-const ebayPriced = (c) => !!c && isFrRaw(c) && ['fr', 'auto'].includes(priceModeOf('card', c));
+const ebayPriced = (c) => !!c && !isBase1First(c) && isFrRaw(c) && ['fr', 'auto'].includes(priceModeOf('card', c));
 // Cardmarket base of a card, kept by the daily Cardmarket update (30-day average, the median cote when it is missing).
 const cmBaseOf = (c) => (c.market && c.market.src === 'Cardmarket' ? (c.market.base > 0 ? c.market.base : c.market.d30 > 0 ? c.market.d30 : null) : null);
 function applyFr(c, fixed) {
@@ -363,7 +368,13 @@ export async function refreshFrPrices({ force = false, only = null } = {}) {
         try {
           const r = await ebayListings(c, 'card');
           if (applyFr(find('card', c.id), r.fixed)) updated++;
-        } catch { errors++; }
+        } catch {
+          errors++;
+          // eBay unavailable (proxy down, daily quota reached): a cote left by an older rule (« Cardmarket + eBay
+          // France », before 12 Dec 2026) must not stay; it falls back to Cardmarket x 1.25 until eBay answers again.
+          const cc = find('card', c.id);
+          if (cc && isFrSrc(cc.valueSource) && !isCurrentFrSrc(cc.valueSource) && applyFr(cc, [])) updated++;
+        }
       }));
     }
     // A run that mostly failed (proxy down, quota reached) is tried again at the next opening.
@@ -440,7 +451,7 @@ export async function refreshLocalPrices({ force = false, only = null, holdFr = 
   try { last = localStorage.getItem(LOCAL_RUN_KEY); } catch { /* private mode */ }
   if (!only && !force && last === day) return null;
   // Raw cards only: Cardmarket prices are for ungraded cards (graded cards keep their GCC price).
-  const cards = state.cards.filter((c) => c.tcgdexId && (!c.grader || c.grader === 'raw') && (!only || only.includes(c.id)));
+  const cards = state.cards.filter((c) => c.tcgdexId && !isBase1First(c) && (!c.grader || c.grader === 'raw') && (!only || only.includes(c.id)));
   if (!cards.length) {
     if (only) return null;
     // No card for Cardmarket (sealed products or graded cards only): still record the run, otherwise the home
@@ -570,6 +581,7 @@ export async function refreshSealedPrices({ only = null, force = false } = {}) {
 export async function resetAutoPrices() {
   let n = 0;
   state.cards.forEach((c) => {
+    if (isBase1First(c)) return;   // never touched (owner's rule)
     if (!c.tcgdexId && !(c.grader && c.grader !== 'raw')) return;   // no catalogue link: no market source
     const mode = isFrRaw(c) ? 'fr' : 'auto';
     if (priceModeOf('card', c) !== (mode === 'fr' ? 'fr' : 'auto')) { c.priceMode = mode; n++; }
