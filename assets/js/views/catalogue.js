@@ -1,9 +1,9 @@
-import { settings } from '../settings.js?v=2.4.10-202612120257';
-import { getSets, getSetCards, getCard, priceVariants, searchCards, printedNumber, cardImage, setLogo, cmCote } from '../api.js?v=2.4.10-202612120257';
-import { esc, phCard, icon, toast, CATEGORIES, money } from '../ui.js?v=2.4.10-202612120257';
-import { store, addSet, sealedMarketMap } from '../store.js?v=2.4.10-202612120257';
-import { searchSealed, sealedImage, sealedPrefill } from '../sealed.js?v=2.4.10-202612120257';
-import { openCatalogueCard, openForm, openSetSheet, openSealedInfo } from '../sheets.js?v=2.4.10-202612120257';
+import { settings } from '../settings.js?v=2.4.10-202612120337';
+import { getSets, getSetCards, getCard, priceVariants, searchCards, printedNumber, cardImage, setLogo, cmCote } from '../api.js?v=2.4.10-202612120337';
+import { esc, phCard, icon, toast, CATEGORIES, money } from '../ui.js?v=2.4.10-202612120337';
+import { store, addSet, sealedMarketMap } from '../store.js?v=2.4.10-202612120337';
+import { searchSealed, sealedImage, sealedPrefill } from '../sealed.js?v=2.4.10-202612120337';
+import { openCatalogueCard, openForm, openSetSheet, openSealedInfo } from '../sheets.js?v=2.4.10-202612120337';
 
 const LANG_OPTIONS = [['fr', 'FR'], ['en', 'EN'], ['ja', 'JP']];
 let q = '';
