@@ -449,7 +449,7 @@ const offersCache = new Map();   // watch id -> { at, items } | { at, error }, k
 async function offersOf(w) {
   const c = offersCache.get(w.id);
   if (c && Date.now() - c.at < 15 * 60e3) return c;
-  const a = w.kind === 'card' ? { name: w.name, num: w.num, tcgdexId: w.tcgdexId, lang: w.tcgLang || 'fr' } : { name: w.name };
+  const a = w.kind === 'card' ? { name: w.name, num: w.num, tcgdexId: w.tcgdexId, lang: w.tcgLang || 'fr' } : { name: w.name, set: w.set, lang: 'fr' };
   let r;
   try {
     const { items } = await ebayListings(a, w.kind === 'card' ? 'card' : 'item');
