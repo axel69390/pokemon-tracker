@@ -51,15 +51,19 @@ export function frCote(prices, cm) {
   return cm > 0 ? { v: cm * CM_FALLBACK, n: e.n, src: 'cm' } : null;
 }
 
-const fold = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const fold = (t) => String(t || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 // kind: 'card' | 'item'. Returns { items, fixed, est, estCount }: fixed = sorted fixed prices of the matching listings;
 // est = average of the listings without the big gaps (ebayMean, without the Cardmarket band) for a French card.
 export async function ebayListings(a, kind = 'card') {
   if (!EBAY_API) return { items: [], est: null, estCount: 0 };
-  const base = String(a.name || '').replace(/\([^)]*\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-  const words = fold(base).split(/[^a-z0-9]+/).filter((w) => w.length >= 3).map((w) => (w.length > 5 ? w.slice(0, 5) : w));
   const isCard = kind === 'card';
+  // Sealed product of the 30th anniversary: sellers write "Bundle 30 ans", "30th", "30e", rarely "30ᵉ Anniversaire"
+  // (same idea as tools/build_ebay.py): search "30 ans", require a 30th mark instead of the words of the set name.
+  const anniv30 = !isCard && /30\s*(ᵉ|e|eme|th)?\s*anniv/.test(fold(a.name + ' ' + (a.set || '')));
+  const name = anniv30 ? String(a.name || '').replace(/30\s*(ᵉ|e|ème|eme|th)?\s*anniversaire/i, ' ') : String(a.name || '');
+  const base = (name.replace(/\([^)]*\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + (anniv30 ? ' 30 ans' : '')).trim();
+  const words = fold(base).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !(anniv30 && w === 'ans')).map((w) => (w.length > 5 ? w.slice(0, 5) : w));
   const q = base + ' pokemon' + (isCard && a.num ? ' ' + String(a.num).split('/')[0] : '');
   // A classic-collection reprint is often listed as "… 30 ans" without its number: ask for those too.
   const r = isCard ? reprintOf(a) : '';
@@ -87,9 +91,16 @@ export async function ebayListings(a, kind = 'card') {
     const key = x && x.title + '|' + x.price;    // the same listing comes back from both searches
     if (!x || seen.has(key)) return false;
     seen.add(key);
-    const t = fold(x.title);
+    // "Lot de (6) boosters" is how the French bundle box is labelled, not a lot of several products.
+    const t = isCard ? fold(x.title) : fold(x.title).replace(/\blot de (\d+ )?boosters?\b/g, 'boosters');
     if (x.currency !== 'EUR' || !(x.price > 0) || !words.every((w) => t.includes(w)) || bad.test(t)) return false;
-    if (!isCard) return true;
+    if (!isCard) {
+      // Same exclusions as tools/build_ebay.py: opened or partial products, displays for an acrylic case, other languages.
+      if (/\b(ouvert\w*|descell\w*|demi\w*|art ?set|acrylique|sortie de booster|gradee?|psa)\b/.test(t)) return false;
+      if (/\bx\s?[2-9]\b|\b[2-9]\s?x\b|\b[2-9] (bundles?|coffrets?|etbs?|displays?)\b/.test(t)) return false;   // several products
+      if ((a.lang || 'fr') === 'fr' && FOREIGN.test(t)) return false;
+      return !anniv30 || /\b30 ?(e|eme|ans|th)\b|30e|\b30 ?anniv/.test(t);
+    }
     // Another number in the title (11/107, 11/128) is another card; no number at all is only accepted for a
     // reprint listed by its collection ("Metalosse 30 ans").
     if (numRe && !numRe.test(t) && (/\d+\s*\/\s*\d+/.test(t) || !(r && REPRINT_MARK.test(markText(x.title))))) return false;
