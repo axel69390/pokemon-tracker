@@ -565,6 +565,25 @@ export async function refreshSealedPrices({ only = null, force = false } = {}) {
   return { updated };
 }
 
+// Owner's request (12 Dec 2026): put every card and sealed product that has a market source back on the automatic
+// cote (values typed by hand or fixed with « Utiliser » included), then price them at once. Returns how many switched.
+export async function resetAutoPrices() {
+  let n = 0;
+  state.cards.forEach((c) => {
+    if (!c.tcgdexId && !(c.grader && c.grader !== 'raw')) return;   // no catalogue link: no market source
+    const mode = isFrRaw(c) ? 'fr' : 'auto';
+    if (priceModeOf('card', c) !== (mode === 'fr' ? 'fr' : 'auto')) { c.priceMode = mode; n++; }
+    delete c.pendingValue;
+  });
+  state.items.forEach((i) => {
+    if (i.tcgplayerId && (i.priceMode || 'manual') !== 'auto') { i.priceMode = 'auto'; n++; }
+  });
+  commit();
+  await Promise.allSettled([refreshSealedPrices({ force: true }), refreshLocalPrices({ force: true })]);
+  await refreshFrPrices({ force: true }).catch(() => {});
+  return n;
+}
+
 export function replaceAll(data) {
   state = { ...EMPTY(), ...data, rev: state.rev };
   commit();
