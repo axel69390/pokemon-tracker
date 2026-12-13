@@ -1,5 +1,6 @@
 // Active eBay France listings of a card or a product (through the proxy, tools/ebay-proxy/worker.js) and the French
 // market estimate drawn from them. Shared by the detail sheet and the Monday / Thursday price update.
+import { loadSealed } from './sealed.js?v=2.4.10-202612120337';
 import { EBAY_API } from './edition.js?v=2.4.10-202612120337';
 
 /* ---------- Classic-collection reprints ----------
@@ -51,6 +52,17 @@ export function frCote(prices, cm) {
   return cm > 0 ? { v: cm * CM_FALLBACK, n: e.n, src: 'cm' } : null;
 }
 
+// Sealed products: a title naming another set of the catalogue, or the code of another Méga-Évolution set (ME02,
+// ME02.5…), is another product (same rule as tools/build_ebay.py). Series names are not sets.
+const SERIES = new Set(['mega evolution', 'ecarlate et violet', 'epee et bouclier', 'soleil et lune', 'noir blanc', 'diamant perle', 'xy']);
+const ME_CODE = { 'mega evolution': '1', 'flammes fantasmagoriques': '2', 'heros transcendants': '2.5', 'equilibre parfait': '3',
+  'chaos ascendant': '4', 'nuit noire': '5', '30e anniversaire': '5.5', 'regne delta': '6' };
+const phrase = (t) => ' ' + fold(t).split(/[^a-z0-9]+/).filter(Boolean).join(' ') + ' ';
+const meCodes = (t) => new Set([...fold(t).matchAll(/\bme ?-?0?(\d{1,2})(?:[.,](5))?\b/g)].map((m) => m[1].replace(/^0+/, '') + (m[2] ? '.5' : '')));
+let setNames = null;
+const loadSetNames = () => (setNames ||= loadSealed().then((l) => [...new Set(l.filter((p) => p.s).map((p) => phrase(p.s)))]
+  .filter((n) => n.trim().length >= 4)).catch(() => { setNames = null; return []; }));
+
 const fold = (t) => String(t || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 // kind: 'card' | 'item'. Returns { items, fixed, est, estCount }: fixed = sorted fixed prices of the matching listings;
@@ -68,6 +80,9 @@ export async function ebayListings(a, kind = 'card') {
   // A classic-collection reprint is often listed as "… 30 ans" without its number: ask for those too.
   const r = isCard ? reprintOf(a) : '';
   const queries = [q, ...(r ? [base + ' pokemon ' + (r === '30' ? '30 ans' : 'celebrations')] : [])];
+  const own = phrase(`${a.name || ''} ${a.set || ''}`);
+  const rivalSets = isCard ? [] : (await loadSetNames()).filter((n) => !own.includes(n) && !SERIES.has(n.trim()));
+  const ownCode = isCard ? null : ME_CODE[phrase(a.set || '').trim()];
   const answers = await Promise.all(queries.map(async (s) => {
     const res = await fetch(`${EBAY_API}?q=${encodeURIComponent(s)}`);
     if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -99,6 +114,10 @@ export async function ebayListings(a, kind = 'card') {
       if (/\b(ouvert\w*|descell\w*|demi\w*|art ?set|acrylique|sortie de booster|gradee?|psa)\b/.test(t)) return false;
       if (/\bx\s?[2-9]\b|\b[2-9]\s?x\b|\b[2-9] (bundles?|coffrets?|etbs?|displays?)\b/.test(t)) return false;   // several products
       if ((a.lang || 'fr') === 'fr' && FOREIGN.test(t)) return false;
+      const ph = phrase(x.title);
+      if (rivalSets.some((n) => ph.includes(n))) return false;
+      const codes = meCodes(x.title);
+      if (ownCode && codes.size && !codes.has(ownCode)) return false;
       return !anniv30 || /\b30 ?(e|eme|ans|th)\b|30e|\b30 ?anniv/.test(t);
     }
     // Another number in the title (11/107, 11/128) is another card; no number at all is only accepted for a

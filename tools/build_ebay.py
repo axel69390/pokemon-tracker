@@ -30,6 +30,17 @@ BAD = re.compile(r'\b(vide|empty|proxy|custom|reproduction|replica|fake|lot|lots
                  r'|\b\d{1,3} ?/ ?\d{2,3}\b')   # a card number (245/091): a card pulled from the product, not the product
 # Names of the series, written in the titles of products of every set of the series: never a sign of another set.
 SERIES = {'mega evolution', 'ecarlate et violet', 'epee et bouclier', 'soleil et lune', 'noir blanc', 'diamant perle', 'xy'}
+# Sellers often write the Méga-Évolution set code (ME01, ME02.5…) instead of the set name: a title with the code of
+# another set of the series is another product (12 Dec 2026, ETB Méga-Évolution priced with Équilibre Parfait ETBs).
+ME_CODE = {'mega evolution': '1', 'flammes fantasmagoriques': '2', 'heros transcendants': '2.5', 'equilibre parfait': '3',
+           'chaos ascendant': '4', 'nuit noire': '5', '30e anniversaire': '5.5', 'regne delta': '6'}
+ME_RE = re.compile(r'\bme ?-?0?(\d{1,2})(?:[.,](5))?\b')
+
+
+def me_codes(t):
+    return {m.group(1).lstrip('0') + ('.5' if m.group(2) else '') for m in ME_RE.finditer(t)}
+
+
 SET_NAMES = []   # every set name of the catalogue, folded (main); a title naming another set is another product
 # Other product types a listing must NOT be when we price this category (a "Booster Célébrations" search also returns
 # coffrets, ETB and displays that contain the word booster: they pulled the median up).
@@ -161,6 +172,7 @@ def one(p, common=frozenset(), rivals=(), cm=None):
     seen = set()
     own_txt = phrase(name + ' ' + (p.get('s') or ''))
     rival_sets = [n for n in SET_NAMES if n not in own_txt and n.strip() not in SERIES]
+    own_code = ME_CODE.get(phrase(p.get('s') or '').strip())
     for x in items:
         key = (x.get('title'), x.get('price'))   # the same listing (or the same seller's copies) counts once
         if key in seen:
@@ -168,6 +180,9 @@ def one(p, common=frozenset(), rivals=(), cm=None):
         seen.add(key)
         t = fold(x.get('title'))
         if any(n in phrase(x.get('title')) for n in rival_sets):
+            continue
+        codes = me_codes(t)
+        if own_code and codes and own_code not in codes:
             continue
         if x.get('currency') != 'EUR' or not x.get('price') or x['price'] <= 0 or x.get('buying') == 'auction':
             continue
