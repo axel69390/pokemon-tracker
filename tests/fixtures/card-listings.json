@@ -1,0 +1,84 @@
+{
+  "_doc": [
+    "Titres d'annonces eBay France pour une carte, testés sur le tri de l'app (assets/js/ebay.js, ebayListings).",
+    "keep : l'annonce compte pour cette carte (française, non gradée, même numéro, même édition, prix fixe en euros).",
+    "known_issue : la valeur attendue est la bonne, mais le code actuel fait autrement ; test marqué « à corriger », ne bloque pas la CI.",
+    "Ajouter ici chaque annonce mal triée repérée dans l'app : elle devient un cas permanent."
+  ],
+  "cases": [
+    {
+      "label": "Dracaufeu ex 199/165 (151), carte française non gradée",
+      "card": { "name": "Dracaufeu-ex", "num": "199/165", "set": "151", "lang": "fr", "tcgdexId": "sv03.5-199" },
+      "listings": [
+        { "title": "Carte Pokémon Dracaufeu ex 199/165 EV3.5 151 FR neuve", "price": 320, "keep": true },
+        { "title": "Dracaufeu EX 199/165 - 151 - Français - Near Mint", "price": 335, "keep": true },
+        { "title": "Dracaufeu ex 199/165 151 PSA 10 FR", "price": 900, "keep": false, "why": "gradée" },
+        { "title": "Dracaufeu ex 199/165 PCA 9.5 Pokémon", "price": 600, "keep": false, "why": "gradée" },
+        { "title": "Dracaufeu ex 199/165 CollectAura 9", "price": 500, "keep": false, "why": "gradée",
+          "known_issue": { "side": "js", "note": "« CollectAura » attaché n'est pas reconnu comme une note (seul « collect aura » l'est)." } },
+        { "title": "Dracaufeu ex 199/165 151 carte gradée 9", "price": 550, "keep": false, "why": "gradée" },
+        { "title": "Dracaufeu ex 199/165 151 VO anglaise", "price": 300, "keep": false, "why": "autre langue" },
+        { "title": "Dracaufeu ex 199/165 japonaise", "price": 150, "keep": false, "why": "autre langue" },
+        { "title": "Dracaufeu ex 006/165 151 FR", "price": 5, "keep": false, "why": "autre numéro" },
+        { "title": "Dracaufeu ex 199/165 et Florizarre ex 198/165 151 FR", "price": 500, "keep": false, "why": "deux cartes (deux numéros x/y)" },
+        { "title": "Dracaufeu ex 199/165 + Bulbizarre 166/165 FR", "price": 360, "keep": false, "why": "deux cartes" },
+        { "title": "Lot Dracaufeu ex 199/165 151 FR", "price": 640, "keep": false, "why": "lot" },
+        { "title": "Dracaufeu ex 199/165 x2 151 FR", "price": 640, "keep": false, "why": "plusieurs exemplaires" },
+        { "title": "Dracaufeu ex 199/165 proxy FR", "price": 5, "keep": false, "why": "faux" },
+        { "title": "Porte-clé Dracaufeu ex 199/165 Pokémon", "price": 8, "keep": false, "why": "accessoire" },
+        { "title": "Dracaufeu ex 199/165 carte métal FR", "price": 25, "keep": false, "why": "accessoire" },
+        { "title": "Dracaufeu ex 199/165 jumbo FR", "price": 30, "keep": false, "why": "carte géante" },
+        { "title": "Dracaufeu ex 199/165 misprint FR", "price": 800, "keep": false, "why": "erreur d'impression" },
+        { "title": "Dracaufeu ex 199/165 tampon FR", "price": 400, "keep": false, "why": "carte tamponnée" },
+        { "title": "Dracaufeu ex 199/165 151 FR display scellé", "price": 330, "keep": false, "why": "produit scellé, pas la carte" },
+        { "title": "Carte Pokémon Dracaufeu ex 199/165 EV3.5 151 FR neuve", "price": 320, "keep": false, "why": "même annonce deux fois" },
+        { "title": "Dracaufeu ex 199/165 151 FR", "price": 310, "currency": "GBP", "keep": false, "why": "prix hors euros" },
+        { "title": "Dracaufeu ex 199/165 151 FR enchère", "price": 200, "buying": "auction", "keep": true, "fixed": false,
+          "why": "une enchère s'affiche mais ne compte pas dans la cote" }
+      ]
+    },
+    {
+      "label": "Mentali-ex promo MEP 108 : un promo n'a pas de total x/y, « 30 ans » n'est pas une réimpression",
+      "card": { "name": "Mentali-ex", "num": "MEP 108", "set": "Promos Méga-Évolution", "lang": "fr", "tcgdexId": "mep-108" },
+      "listings": [
+        { "title": "Mentali ex 108 promo MEP Pokémon FR", "price": 126, "keep": true },
+        { "title": "Mentali-ex MEP 108 coffret 30 ans promo FR", "price": 130, "keep": false, "why": "« coffret » : un produit scellé, pas la carte seule" },
+        { "title": "Mentali ex 108 promo 30 ans FR", "price": 128, "keep": true, "why": "promo vendu dans les produits 30 ans" },
+        { "title": "Mentali ex 108/091 FR", "price": 40, "keep": false, "why": "un numéro x/y : autre carte" },
+        { "title": "Mentali ex promo FR", "price": 90, "keep": false, "why": "sans numéro" },
+        { "title": "Mentali ex 110 promo MEP FR", "price": 120, "keep": false, "why": "autre numéro" }
+      ]
+    },
+    {
+      "label": "Metalosse 11/113 original (2006) : une réimpression 30 ans ne compte pas",
+      "card": { "name": "Metalosse", "num": "11/113", "set": "EX Gardiens de Cristal", "lang": "fr", "tcgdexId": "ex14-11" },
+      "listings": [
+        { "title": "Metalosse 11/113 holo Pokémon FR 2006", "price": 45, "keep": true },
+        { "title": "Metalosse 11/113 30 ans collection classique FR", "price": 12, "keep": false, "why": "réimpression 30 ans" },
+        { "title": "Metalosse 11/113 Célébrations FR", "price": 10, "keep": false, "why": "réimpression Célébrations" },
+        { "title": "Metalosse 11/107 FR", "price": 8, "keep": false, "why": "autre numéro" }
+      ]
+    },
+    {
+      "label": "Metalosse 11/113 réimpression 30ᵉ Anniversaire : seulement les annonces marquées 30 ans",
+      "card": { "name": "Metalosse", "num": "11/113", "set": "30ᵉ Anniversaire Collection Classique", "lang": "fr", "tcgdexId": "30th-c-11" },
+      "listings": [
+        { "title": "Metalosse 11/113 30 ans collection classique FR", "price": 12, "keep": true },
+        { "title": "Metalosse 30 ans Pokémon FR", "price": 11, "keep": true, "why": "réimpression vendue sans son numéro" },
+        { "title": "Metalosse 11/113 holo FR 2006", "price": 45, "keep": false, "why": "l'original" },
+        { "title": "Metalosse 11/113 25 ans Célébrations FR", "price": 10, "keep": false, "why": "réimpression 25 ans" }
+      ]
+    },
+    {
+      "label": "Dracaufeu 4/102 Set de base illimité : la 1re édition et l'édition sans ombre sont d'autres cartes",
+      "card": { "name": "Dracaufeu", "num": "4/102", "set": "Set de base", "lang": "fr", "tcgdexId": "base1-4" },
+      "listings": [
+        { "title": "Dracaufeu 4/102 Set de base FR holo", "price": 450, "keep": true },
+        { "title": "Dracaufeu 4/102 1ère édition FR holo", "price": 4500, "keep": false, "why": "1re édition",
+          "known_issue": { "side": "js", "note": "L'app ne distingue pas 1re édition / illimitée : une annonce 1re édition compte pour la carte illimitée (le filtre d'écart la retire souvent, pas toujours)." } },
+        { "title": "Dracaufeu 4/102 edition 1 Pokémon FR", "price": 4200, "keep": false, "why": "1re édition",
+          "known_issue": { "side": "js", "note": "Même cas, écrit « edition 1 »." } }
+      ]
+    }
+  ]
+}

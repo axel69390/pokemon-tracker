@@ -1,0 +1,24 @@
+{
+  "_doc": [
+    "Calcul de la cote à partir des prix d'annonces (règle d'Axel du 12/12/2026, PR #11 et #12) :",
+    "prix hors [0,5 ; 4] x Cardmarket retirés (si Cardmarket connu), puis hors [médiane / 1,5 ; médiane x 1,5] retirés,",
+    "cote = moyenne des 5 annonces restantes les moins chères ; moins de 3 annonces : pas de cote eBay.",
+    "Le même tableau est testé sur l'app (assets/js/ebay.js ebayMean) et sur le calcul de nuit (tools/build_ebay.py ebay_mean) :",
+    "les deux doivent donner exactement le même résultat. mean = null : pas de cote eBay (repli Cardmarket x 1,25)."
+  ],
+  "cases": [
+    { "label": "aucune annonce", "prices": [], "cm": null, "mean": null, "n": 0 },
+    { "label": "2 annonces : pas assez", "prices": [10, 11], "cm": null, "mean": null, "n": 2 },
+    { "label": "3 annonces : moyenne des 3", "prices": [10, 11, 12], "cm": null, "mean": 11, "n": 3 },
+    { "label": "5 annonces proches", "prices": [100, 102, 98, 105, 95], "cm": null, "mean": 100, "n": 5 },
+    { "label": "8 annonces : les 5 moins chères", "prices": [100, 101, 102, 103, 104, 110, 115, 120], "cm": null, "mean": 102, "n": 8 },
+    { "label": "une annonce très chère retirée (> médiane x 1,5)", "prices": [50, 52, 55, 58, 300], "cm": null, "mean": 53.75, "n": 4 },
+    { "label": "une annonce très basse retirée (< médiane / 1,5)", "prices": [5, 50, 52, 55, 58], "cm": null, "mean": 53.75, "n": 4 },
+    { "label": "Cardmarket connu : hors [0,5 ; 4] x CM retirés", "prices": [10, 40, 42, 44, 46, 500], "cm": 40, "mean": 43, "n": 4 },
+    { "label": "Cardmarket connu, tout est hors bande", "prices": [1, 2, 3, 900], "cm": 100, "mean": null, "n": 0 },
+    { "label": "prix nuls ou négatifs ignorés", "prices": [0, -5, 20, 21, 22], "cm": null, "mean": 21, "n": 3 },
+    { "label": "Lugia 30 ans (12/12) : annonces 260-330 €", "prices": [262, 265, 270, 275, 289, 310, 315, 320, 325, 330], "cm": null, "mean": 272.2, "n": 10 },
+    { "label": "arrondi au centime", "prices": [10, 10, 10.01], "cm": null, "mean": 10, "n": 3 },
+    { "label": "arrondi au centime (bis)", "prices": [3.33, 3.33, 3.34], "cm": null, "mean": 3.33, "n": 3 }
+  ]
+}

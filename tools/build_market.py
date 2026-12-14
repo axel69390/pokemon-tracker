@@ -2,22 +2,22 @@
 """Builds assets/data/sealed-market.json: the price index of every sealed product, read by the store edition.
 
 Sources (all optional per product):
-  g  GCC       real sales on Graded Card Center, French market          (assets/data/sealed-gcc.json)
-  c  Cardmarket trend price, EU, every language                         (assets/data/sealed-cm.json)
-  t  TCGplayer  US market price converted to euros (weak: low weight)   (assets/data/sealed-prices.json)
+  e  eBay France  average of the 5 cheapest matching fixed-price listings     (assets/data/sealed-ebay.json, build_ebay.py)
+  c  Cardmarket   average sale price ("Prix moyen"), EU, every language       (assets/data/sealed-cm.json, build_cm.py)
+  g  GCC          real sales on Graded Card Center, French market             (assets/data/sealed-gcc.json, build_gcc.py)
 
-Method (inspired by what serious price indexes do, deliberately simple):
-  1. GCC sales of the last 120 days are weighted by recency (half-life 21 days); sales 3x above or below the weighted
-     median are dropped as unreliable; the source value is the weighted median of what is left.
-  2. Each source gets a weight (GCC grows with the number of sales, Cardmarket 1, TCGplayer 0.25). A source more than
-     3x away from the reference (GCC with 5+ sales, else Cardmarket, else the weighted median) is dropped.
-  3. The index is the weighted geometric mean of the remaining sources.
-  4. It moves at most 10 % per day compared with the previous run (isolated signals cannot cause sharp jumps).
-  5. Confidence: 3 high (GCC with 5+ sales and Cardmarket agree within 25 %), 2 good (a solid source, or two that
-     disagree), 1 medium (few sales), 0 low (TCGplayer only, or one or two sales).
+Rule (owner's choice, 12 Dec 2026, PR #11 / #12): when Cardmarket knows the product, the cote is the eBay France value
+when 3+ listings are left after the filter of build_ebay.py, else Cardmarket average price x CM_UPLIFT (1.25); no daily
+smoothing. GCC sales and the 30-day change are shown, not used for the cote. Cote in whole euros, truncated.
 
-Row: {v: index, c: confidence, s: {g, c, t}: each source value, x: dropped sources, n: GCC sales (last 30 days),
+Fallback (no usable Cardmarket price: unmatched, or average 3x above the cheapest offer, i.e. a mix of products): the
+older weighted method. GCC sales of the last 120 days weighted by recency (wmedian), each source weighted (GCC by its
+number of sales, Cardmarket 1, eBay 0.5), sources more than 2x away from the reference dropped, weighted geometric mean,
+at most 10 % move per day, confidence 0-3.
+
+Row: {v: cote, c: confidence, s: {c, e, g}: each source value, x: dropped sources, n: GCC sales (last 30 days),
       t: 30-day change, l: [date, price] of the last GCC sale, h: [[date, price], ...] weekly history}.
+Checked every night by tools/check_prices.py (coverage, day-to-day moves, freshness of the sources) before the commit.
 """
 import json
 import math
@@ -239,7 +239,7 @@ def main():
     gcc = gcc_file.get('p', {}) if gcc_file.get('v') == 2 else {}      # v1 rows (older layout) are ignored
     cmj = load('sealed-cm.json') or {}
     cm = cmj.get('p', {})
-    tcgj = load('sealed-ebay.json') or {}   # eBay France asking prices (tools/build_ebay.py)
+    tcgj = load('sealed-ebay.json') or {}   # eBay France asking prices (tools/build_ebay.py); "tcg" = former TCGplayer slot
     tcg = tcgj.get('p', {})
     old = load('sealed-market.json') or {}
     old_age = 99
@@ -265,7 +265,7 @@ def main():
         conf[r['c']] += 1
     print(f'{len(rows)} produits cotés / {len(products)}; confiance {dict(sorted(conf.items()))}; '
           f'GCC {sum(1 for r in rows.values() if "g" in r["s"])}, Cardmarket {sum(1 for r in rows.values() if "c" in r["s"])}, '
-          f'TCGplayer {sum(1 for r in rows.values() if "t" in r["s"])}; fx {fx:.4f}')
+          f'eBay {sum(1 for r in rows.values() if "e" in r["s"])}')
     (DATA / 'sealed-market.json').write_text(json.dumps(
         {'built': today.isoformat(), 'cur': 'EUR', 'v': 2, 'p': rows}, separators=(',', ':'), ensure_ascii=False))
 
