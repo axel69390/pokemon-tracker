@@ -55,7 +55,7 @@ test('Scellés : tri des annonces eBay (app)', async (t) => {
     const p = byId.get(c.id);
     // A product removed from the catalogue skips its case instead of blocking the nightly prices.
     if (!p) { await t.test(c.label, { skip: `produit ${c.id} absent du catalogue` }, () => {}); continue; }
-    await t.test(c.label, (tt) => checkCase(tt, c, { name: p.n, set: p.s, lang: 'fr' }, 'item', 'js'));
+    await t.test(c.label, (tt) => checkCase(tt, c, { name: p.n, set: p.s, category: p.c, tcgplayerId: p.id, lang: 'fr' }, 'item', 'js'));
   }
 });
 

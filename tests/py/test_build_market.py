@@ -62,10 +62,8 @@ class Rule(unittest.TestCase):
         self.assertNotIn('c', r['s'])
         self.assertEqual(r['s']['e'], 120.0)
 
-    @unittest.expectedFailure
-    def test_known_issue_float_truncation(self):
-        # À corriger (signalé, non modifié) : dans ce cas de repli, la moyenne géométrique donne 119,999… et la
-        # troncature à l'euro affiche 119 € au lieu de 120 €.
+    def test_float_error_does_not_lose_a_euro(self):
+        # 14 Dec 2026: the geometric mean gave 119.999… and the truncation showed 119 EUR instead of 120 EUR.
         r = row(cm=[300, None, None, 50, 1, 300], ebay=120, ebay_n=5)
         self.assertEqual(r['v'], 120.0)
 

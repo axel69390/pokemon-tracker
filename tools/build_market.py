@@ -83,7 +83,8 @@ def whole(v):
     """Cote in whole euros (no cents): truncated, never rounded up; under 1 EUR keep cents."""
     if v is None:
         return None
-    return float(int(v)) if v >= 1 else round(v * 100) / 100
+    # + 1e-9: a float error (119.99999…) must not lose a euro (owner's approval, 14 Dec 2026).
+    return float(int(v + 1e-9)) if v >= 1 else round(v * 100) / 100
 
 
 def gcc_estimate(sales, today):

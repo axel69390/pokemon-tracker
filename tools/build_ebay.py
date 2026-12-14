@@ -42,6 +42,7 @@ def me_codes(t):
     return {m.group(1).lstrip('0') + ('.5' if m.group(2) else '') for m in ME_RE.finditer(t)}
 
 
+MULTI = re.compile(r'\bx\s?[2-9]\b|\b[2-9]\s?x\b|\b[2-9] (bundles?|coffrets?|etbs?|displays?|upcs?)\b')
 SET_NAMES = []   # every set name of the catalogue, folded (main); a title naming another set is another product
 # Other product types a listing must NOT be when we price this category (a "Booster Célébrations" search also returns
 # coffrets, ETB and displays that contain the word booster: they pulled the median up).
@@ -188,6 +189,8 @@ def one(p, common=frozenset(), rivals=(), cm=None):
         if x.get('currency') != 'EUR' or not x.get('price') or x['price'] <= 0 or x.get('buying') == 'auction':
             continue
         if OTHER.get(p.get('c')) and re.search(r'\b(' + OTHER[p['c']] + r')\b', t):
+            continue
+        if MULTI.search(t):   # several products in one listing (x2, 2 bundles), same rule as the app (14 Dec 2026)
             continue
         if 'Célébrations' in (p.get('s') or '') and ANNIV30.search(t):
             continue

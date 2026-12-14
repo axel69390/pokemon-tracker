@@ -14,8 +14,7 @@
         { "title": "Dracaufeu EX 199/165 - 151 - Français - Near Mint", "price": 335, "keep": true },
         { "title": "Dracaufeu ex 199/165 151 PSA 10 FR", "price": 900, "keep": false, "why": "gradée" },
         { "title": "Dracaufeu ex 199/165 PCA 9.5 Pokémon", "price": 600, "keep": false, "why": "gradée" },
-        { "title": "Dracaufeu ex 199/165 CollectAura 9", "price": 500, "keep": false, "why": "gradée",
-          "known_issue": { "side": "js", "note": "« CollectAura » attaché n'est pas reconnu comme une note (seul « collect aura » l'est)." } },
+        { "title": "Dracaufeu ex 199/165 CollectAura 9", "price": 500, "keep": false, "why": "gradée" },
         { "title": "Dracaufeu ex 199/165 151 carte gradée 9", "price": 550, "keep": false, "why": "gradée" },
         { "title": "Dracaufeu ex 199/165 151 VO anglaise", "price": 300, "keep": false, "why": "autre langue" },
         { "title": "Dracaufeu ex 199/165 japonaise", "price": 150, "keep": false, "why": "autre langue" },
@@ -74,10 +73,24 @@
       "card": { "name": "Dracaufeu", "num": "4/102", "set": "Set de base", "lang": "fr", "tcgdexId": "base1-4" },
       "listings": [
         { "title": "Dracaufeu 4/102 Set de base FR holo", "price": 450, "keep": true },
-        { "title": "Dracaufeu 4/102 1ère édition FR holo", "price": 4500, "keep": false, "why": "1re édition",
-          "known_issue": { "side": "js", "note": "L'app ne distingue pas 1re édition / illimitée : une annonce 1re édition compte pour la carte illimitée (le filtre d'écart la retire souvent, pas toujours)." } },
-        { "title": "Dracaufeu 4/102 edition 1 Pokémon FR", "price": 4200, "keep": false, "why": "1re édition",
-          "known_issue": { "side": "js", "note": "Même cas, écrit « edition 1 »." } }
+        { "title": "Dracaufeu 4/102 1ère édition FR holo", "price": 4500, "keep": false, "why": "1re édition" },
+        { "title": "Dracaufeu 4/102 edition 1 Pokémon FR", "price": 4200, "keep": false, "why": "1re édition" }
+      ]
+    },
+    {
+      "label": "Dracaufeu 4/102 Set de base 1re édition : seulement les annonces 1re édition",
+      "card": { "name": "Dracaufeu", "num": "4/102", "set": "Set de base", "lang": "fr", "tcgdexId": "base1-4", "variant": "1re édition" },
+      "listings": [
+        { "title": "Dracaufeu 4/102 1ère édition FR holo", "price": 4500, "keep": true },
+        { "title": "Dracaufeu 4/102 1st edition FR", "price": 4300, "keep": true },
+        { "title": "Dracaufeu 4/102 Set de base FR holo", "price": 450, "keep": false, "why": "illimitée" }
+      ]
+    },
+    {
+      "label": "Modernes : « 1ère édition » dans un titre ne change rien",
+      "card": { "name": "Dracaufeu-ex", "num": "199/165", "set": "151", "lang": "fr", "tcgdexId": "sv03.5-199" },
+      "listings": [
+        { "title": "Dracaufeu ex 199/165 151 FR 1ère édition", "price": 320, "keep": true }
       ]
     }
   ]

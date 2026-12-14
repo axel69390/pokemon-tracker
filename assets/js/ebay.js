@@ -8,13 +8,19 @@ import { EBAY_API } from './edition.js?v=2.4.10-202612131036';
    2006 and in 2026): a sale or a listing counts for the reprint only when it says so, and never for the original. */
 export const markText = (s) => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
 export const REPRINT_MARK = /\b(30|25)\s?(e|eme|th|ans)\b|\b30c\b|anniv|celebration|collection classique|classic collection|reprint/;
-const GRADED = /\b(psa|pca|cgc|bgs|sgs|ccc|pgc|pgs|sfg|pgcard|pg card|mga|ags|beckett|collect aura)\s?\d*\b|\bgrad(e|ee|ed|ing)\b|\bslab\b|\bnote \d/;
+const GRADED = /\b(psa|pca|cgc|bgs|sgs|ccc|pgc|pgs|sfg|pgcard|pg card|mga|ags|beckett|collect ?aura)\s?\d*\b|\bgrad(e|ee|ed|ing)\b|\bslab\b|\bnote \d/;
 // Listings of another language version (same idea as tools/build_ebay.py).
 const FOREIGN = /\b(japon\w*|japan\w*|jap|jpn?|anglais\w*|english|eng|ang|vo|korean|kor|coreen\w*|chinese|chinois\w*|allemand\w*|deutsch|german|italien\w*|italian\w*|italiano|ita|anniversario|espagnol\w*|spanish|espanol|portugais\w*|portugues\w*|thai\w*|indonesi\w*)\b|\((it|en|de|es|us|uk|jp|pt|kr|cn)\)/;
 export const reprintOf = (a) => (/^30th-c-/.test(a.tcgdexId || '') ? '30' : /^cel25cc-/.test(a.tcgdexId || '') ? '25' : '');
 // Black-star promos (MEP, SVP…) are sold in 30th-anniversary or event boxes: "30 ans" in the title is not a reprint.
 const PROMO = /^(mep|svp|swshp|smp|xyp|bwp|dpp|np)-/;
+// Base Set era (Wizards): a 1st-edition copy is another card than the unlimited one, worth several times more
+// (owner's approval, 14 Dec 2026). The card's own edition is read like store.js isBase1First.
+const FIRST_ED_SETS = /^(base\d|gym\d|neo\d)-/;
+const FIRST_ED = /\b1\s?(re|ere|er|st)?\s?ed|\bedition ?1\b|\b1st\b|\bfirst ed|\bpremiere ed/;
+const isFirstEd = (a) => /1(re|ère|st)?\s*[ée]d|edition ?1|1st|first/i.test(`${a.variant || ''} ${a.tcgdexVariant || ''}`);
 export function sameEdition(a, text) {
+  if (FIRST_ED_SETS.test(a.tcgdexId || '') && FIRST_ED.test(markText(text)) !== isFirstEd(a)) return false;
   const t = markText(text);
   const r = reprintOf(a);
   if (!r && PROMO.test(a.tcgdexId || '')) return true;
@@ -65,6 +71,35 @@ const loadSetNames = () => (setNames ||= loadSealed().then((l) => [...new Set(l.
 
 const fold = (t) => String(t || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+// Same sorting as the nightly cote (tools/build_ebay.py, owner's approval 14 Dec 2026), so that the sheet of a sealed
+// product shows the listings that count: other product types of the category, versions of the same product
+// (UPC Jour / Nuit, ETB Gardevoir / Lucario), a card pulled from the product, Célébrations listings saying 30 ans.
+const OTHER = {
+  Booster: /\b(coffret|etb|display|bundle|blister|tripack|tri pack|duo|pokebox|deck|tin|ultra|premium|collection|classique|classic|\d+ ?boosters?|x ?\d+|36)\b/,
+  ETB: /\b(display|bundle|blister|tripack|tri pack|duo|pokebox|boosters? seuls?)\b/,
+  Bundle: /\b(display|etb|blister|tripack|tri pack|duo|pokebox)\b/,
+  'Duo Pack': /\b(display|etb|bundle|tripack|tri pack|pokebox)\b/,
+  Display: /\b(etb|bundle|blister|tripack|tri pack|duo|pokebox|booster seul|18 ?boosters?|kit)\b/,
+  UPC: /\b(promos?|cartes?|protection|acrylique|playmat|tapis|vide|sans booster|reprint|booster classique|etb|case|x ?\d|\d ?x)\b/,
+};
+const ALIAS = { jour: ['jour', 'journee', 'mentali', 'espeon'], nuit: ['nuit', 'soiree', 'noctali', 'umbreon'] };
+// Words in brackets that do not tell a version apart.
+const NOT_VERSION = new Set(['pokemon', 'center', 'premium', 'ultra', 'mega', 'edition', 'collection', 'exclusive', 'half', 'enhanced']);
+const parenWords = (n) => fold((String(n || '').match(/\(([^)]*)\)/g) || []).join(' ')).split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+const baseName = (n) => String(n || '').replace(/\s*\([^)]*\)/g, '').trim();
+// Catalogue product of a sealed item (by its id, else by its exact name) and the words naming its other versions.
+async function sealedContext(a) {
+  let list = [];
+  try { list = await loadSealed(); } catch { return { cat: a.category || '', rivals: [] }; }
+  const p = list.find((x) => a.tcgplayerId && String(x.id) === String(a.tcgplayerId)) || list.find((x) => x.n === a.name && (!a.category || x.c === a.category));
+  if (!p) return { cat: a.category || '', rivals: [] };
+  const own = new Set(parenWords(p.n));
+  const sib = list.filter((x) => x.g === p.g && x.c === p.c && baseName(x.n) === baseName(p.n) && x.id !== p.id);
+  const rivals = [...new Set(sib.flatMap((x) => parenWords(x.n)))].filter((w) => !own.has(w) && !NOT_VERSION.has(w) && w.length >= 4)
+    .flatMap((w) => ALIAS[w] ? ALIAS[w].filter((al) => ![...own].some((o) => (ALIAS[o] || []).includes(al))) : [w]);
+  return { cat: p.c, rivals };
+}
+
 // kind: 'card' | 'item'. Returns { items, fixed, est, estCount }: fixed = sorted fixed prices of the matching listings;
 // est = average of the listings without the big gaps (ebayMean, without the Cardmarket band) for a French card.
 export async function ebayListings(a, kind = 'card') {
@@ -83,6 +118,8 @@ export async function ebayListings(a, kind = 'card') {
   const own = phrase(`${a.name || ''} ${a.set || ''}`);
   const rivalSets = isCard ? [] : (await loadSetNames()).filter((n) => !own.includes(n) && !SERIES.has(n.trim()));
   const ownCode = isCard ? null : ME_CODE[phrase(a.set || '').trim()];
+  const ctx = isCard ? null : await sealedContext(a);
+  const celebrations = !isCard && /celebrations/.test(fold(a.set || ''));
   const answers = await Promise.all(queries.map(async (s) => {
     const res = await fetch(`${EBAY_API}?q=${encodeURIComponent(s)}`);
     if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -118,6 +155,10 @@ export async function ebayListings(a, kind = 'card') {
       if (rivalSets.some((n) => ph.includes(n))) return false;
       const codes = meCodes(x.title);
       if (ownCode && codes.size && !codes.has(ownCode)) return false;
+      if (ctx.cat && OTHER[ctx.cat] && OTHER[ctx.cat].test(t)) return false;
+      if (ctx.rivals.some((w) => ph.includes(' ' + w + ' '))) return false;
+      if (/\b\d{1,3} ?\/ ?\d{2,3}\b/.test(t)) return false;   // a card pulled from the product
+      if (celebrations && /\b30 ?(e|eme|ans|th)\b|30e/.test(t)) return false;
       return !anniv30 || /\b30 ?(e|eme|ans|th)\b|30e|\b30 ?anniv/.test(t);
     }
     // Another number in the title (11/107, 11/128) is another card; no number at all is only accepted for a

@@ -22,14 +22,12 @@
         { "title": "ETB Méga Évolution Gardevoir boîte vide", "price": 12, "keep": false, "why": "boîte vide" },
         { "title": "ETB Méga Évolution Gardevoir Pokémon anglais", "price": 70, "keep": false, "why": "autre langue" },
         { "title": "ETB Méga Evolution Gardevoir english sealed", "price": 68, "keep": false, "why": "autre langue" },
-        { "title": "ETB Méga-Évolution Gardevoir x2 Pokémon FR", "price": 150, "keep": false, "why": "plusieurs produits", "known_issue": { "side": "py", "note": "Le calcul de nuit garde « x2 » / « 2 bundles » pour les ETB, bundles et displays (seuls boosters et UPC les écartent) ; l'app les écarte." } },
+        { "title": "ETB Méga-Évolution Gardevoir x2 Pokémon FR", "price": 150, "keep": false, "why": "plusieurs produits" },
         { "title": "Lot ETB Méga-Évolution Gardevoir Pokémon FR", "price": 160, "keep": false, "why": "lot" },
         { "title": "ETB Méga-Évolution Gardevoir acrylique Pokémon FR", "price": 95, "keep": false, "why": "vendu avec un boîtier acrylique" },
         { "title": "ETB Méga Évolution Gardevoir Pokémon FR scellé", "price": 75, "currency": "USD", "keep": false, "why": "prix hors euros" },
-        { "title": "ETB Méga-Évolution Lucario Pokémon FR scellé", "price": 72, "keep": false, "why": "autre version du produit (Lucario)",
-          "known_issue": { "side": "js", "note": "L'app ne lit pas la version entre parenthèses : l'ETB Lucario s'affiche sur la fiche de l'ETB Gardevoir." } },
-        { "title": "ETB Méga-Évolution Gardevoir + Display Pokémon FR", "price": 260, "keep": false, "why": "plusieurs produits dans l'annonce",
-          "known_issue": { "side": "js", "note": "L'app ne trie pas les scellés par catégorie : une annonce ETB + display reste affichée." } }
+        { "title": "ETB Méga-Évolution Lucario Pokémon FR scellé", "price": 72, "keep": false, "why": "autre version du produit (Lucario)" },
+        { "title": "ETB Méga-Évolution Gardevoir + Display Pokémon FR", "price": 260, "keep": false, "why": "plusieurs produits dans l'annonce" }
       ]
     },
     {
@@ -40,8 +38,8 @@
         { "title": "Bundle Pokémon 30e anniversaire français neuf", "price": 62, "keep": true },
         { "title": "Lot de 6 boosters Bundle 30 ans Pokémon FR", "price": 61, "keep": true, "why": "« lot de boosters » est le nom du bundle FR (#13)" },
         { "title": "Bundle Pokémon Célébrations FR scellé", "price": 55, "keep": false, "why": "Célébrations = 25 ans, pas 30 ans" },
-        { "title": "Bundle 30 ans Pokémon FR x2", "price": 118, "keep": false, "why": "plusieurs produits (#13)", "known_issue": { "side": "py", "note": "Le calcul de nuit garde « x2 » / « 2 bundles » pour les ETB, bundles et displays (seuls boosters et UPC les écartent) ; l'app les écarte." } },
-        { "title": "2 bundles 30 ans Pokémon FR", "price": 120, "keep": false, "why": "plusieurs produits (#13)", "known_issue": { "side": "py", "note": "Le calcul de nuit garde « x2 » / « 2 bundles » pour les ETB, bundles et displays (seuls boosters et UPC les écartent) ; l'app les écarte." } },
+        { "title": "Bundle 30 ans Pokémon FR x2", "price": 118, "keep": false, "why": "plusieurs produits (#13)" },
+        { "title": "2 bundles 30 ans Pokémon FR", "price": 120, "keep": false, "why": "plusieurs produits (#13)" },
         { "title": "Bundle 30th anniversary Pokémon english", "price": 58, "keep": false, "why": "autre langue" },
         { "title": "Bundle 30 ans Pokémon japonais", "price": 45, "keep": false, "why": "autre langue" },
         { "title": "Demi bundle 30 ans Pokémon FR", "price": 30, "keep": false, "why": "produit partiel" },
@@ -56,10 +54,8 @@
       "listings": [
         { "title": "UPC 30 ans Mentali Pokémon FR scellé", "price": 515, "keep": true },
         { "title": "Ultra Premium Collection UPC 30 ans Jour Mentali FR", "price": 520, "keep": true },
-        { "title": "UPC 30 ans Noctali Pokémon FR scellé", "price": 519, "py_keep": false, "js_keep": true,
-          "why": "autre version (Nuit) : écartée par le calcul de nuit ; l'app affiche les deux versions (prix proches)" },
-        { "title": "UPC 30 ans Mentali carte promo seule Pokémon", "price": 60, "keep": false, "why": "promo retirée de l'UPC",
-          "known_issue": { "side": "js", "note": "L'app garde « carte promo seule » d'un UPC (pas de tri par catégorie pour les scellés)." } },
+        { "title": "UPC 30 ans Noctali Pokémon FR scellé", "price": 519, "keep": false, "why": "autre version (Nuit)" },
+        { "title": "UPC 30 ans Mentali carte promo seule Pokémon", "price": 60, "keep": false, "why": "promo retirée de l'UPC" },
         { "title": "UPC 30 ans Mentali Pokémon FR vide", "price": 40, "keep": false, "why": "boîte vide" },
         { "title": "UPC Célébrations Mentali Pokémon FR", "price": 300, "keep": false, "why": "pas la marque 30 ans" }
       ]
@@ -71,10 +67,8 @@
         { "title": "Booster Pokémon Célébrations 25 ans FR scellé", "price": 9.5, "keep": true },
         { "title": "Booster Célébrations Pokémon français neuf", "price": 10, "keep": true },
         { "title": "Booster Célébrations Pokémon japonais", "price": 6, "keep": false, "why": "autre langue" },
-        { "title": "Booster Célébrations 30 ans Pokémon FR", "price": 9, "keep": false, "why": "marque 30 ans",
-          "known_issue": { "side": "js", "note": "L'app garde une annonce Célébrations qui parle de 30 ans." } },
-        { "title": "Coffret Célébrations 4 boosters Pokémon FR", "price": 45, "keep": false, "why": "un coffret, pas un booster",
-          "known_issue": { "side": "js", "note": "L'app ne trie pas les scellés par catégorie : un coffret s'affiche sur la fiche d'un booster." } }
+        { "title": "Booster Célébrations 30 ans Pokémon FR", "price": 9, "keep": false, "why": "marque 30 ans" },
+        { "title": "Coffret Célébrations 4 boosters Pokémon FR", "price": 45, "keep": false, "why": "un coffret, pas un booster" }
       ]
     },
     {
@@ -87,8 +81,7 @@
         { "title": "Display Méga Évolution Flammes Fantasmagoriques ME02 FR", "price": 185, "keep": false, "why": "autre extension (nom et code)" },
         { "title": "Display Méga-Évolution artset Pokémon FR", "price": 150, "keep": false, "why": "artset" },
         { "title": "Display Méga-Évolution Pokémon FR proxy", "price": 30, "keep": false, "why": "faux" },
-        { "title": "Display Méga-Évolution Gardevoir ex 245/091 Pokémon FR", "price": 20, "keep": false, "why": "carte sortie du produit (numéro x/y)",
-          "known_issue": { "side": "js", "note": "L'app garde une annonce de carte (numéro x/y) sur la fiche d'un display." } }
+        { "title": "Display Méga-Évolution Gardevoir ex 245/091 Pokémon FR", "price": 20, "keep": false, "why": "carte sortie du produit (numéro x/y)" }
       ]
     }
   ]
