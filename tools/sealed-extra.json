@@ -107,5 +107,85 @@
   "s": "Règne Delta",
   "d": "2026-11",
   "cm": "Delta Reign Booster Box (18 Boosters)"
+ },
+ {
+  "id": 735050,
+  "g": 24955,
+  "n": "ETB Poings Fluides",
+  "c": "ETB",
+  "s": "Poings Fluides",
+  "d": "2027-02"
+ },
+ {
+  "id": 735049,
+  "g": 24955,
+  "n": "ETB Poings Fluides (Pokémon Center)",
+  "c": "ETB",
+  "s": "Poings Fluides",
+  "d": "2027-02"
+ },
+ {
+  "id": 735045,
+  "g": 24955,
+  "n": "Display Poings Fluides",
+  "c": "Display",
+  "s": "Poings Fluides",
+  "d": "2027-02"
+ },
+ {
+  "id": 735053,
+  "g": 24955,
+  "n": "Display Poings Fluides (Half)",
+  "c": "Display",
+  "s": "Poings Fluides",
+  "d": "2027-02"
+ },
+ {
+  "id": 735046,
+  "g": 24955,
+  "n": "Booster Poings Fluides",
+  "c": "Booster",
+  "s": "Poings Fluides",
+  "d": "2027-02"
+ },
+ {
+  "id": 735047,
+  "g": 24955,
+  "n": "Booster Poings Fluides (Sous blister)",
+  "c": "Booster",
+  "s": "Poings Fluides",
+  "d": "2027-02"
+ },
+ {
+  "id": 735066,
+  "g": 24955,
+  "n": "Bundle Poings Fluides",
+  "c": "Bundle",
+  "s": "Poings Fluides",
+  "d": "2027-02"
+ },
+ {
+  "id": 735058,
+  "g": 24955,
+  "n": "Tripack Poings Fluides (Sovkipou)",
+  "c": "Tripack",
+  "s": "Poings Fluides",
+  "d": "2027-02"
+ },
+ {
+  "id": 735060,
+  "g": 24955,
+  "n": "Blister Poings Fluides (Anchwatt)",
+  "c": "Blister",
+  "s": "Poings Fluides",
+  "d": "2027-02"
+ },
+ {
+  "id": 735069,
+  "g": 24955,
+  "n": "Coffret Avant-Première Poings Fluides",
+  "c": "Coffret",
+  "s": "Poings Fluides",
+  "d": "2027-02"
  }
 ]
