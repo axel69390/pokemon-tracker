@@ -3,10 +3,11 @@
 
 Reads the Cloudflare Worker that already holds the eBay keys (no secret here). Only fixed-price listings in EUR whose
 title carries every word of the product name; lots, empty boxes, proxies and foreign-language versions are dropped.
-Listings of another set, a card pulled from the product (x/y number), another language or with an acrylic case are
-dropped, and the same listing counts once. Cote rule (owner's choice, 3 Dec 2026, same as assets/js/ebay.js ebayMean5): listings far from the Cardmarket average
-price (under half or over 4 times: another product) are dropped, then the value is the average of the 5 middle ones;
-a product needs at least 5 listings. build_market.py averages it with Cardmarket.
+Listings of another set (name or Méga-Évolution code ME02, ME03…), a card pulled from the product (x/y number), another
+language or with an acrylic case are dropped, and the same listing counts once. Cote rule (owner's choice, 12 Dec 2026,
+PR #11 / #12, same as assets/js/ebay.js ebayMean): listings outside [0.5, 4] x the Cardmarket average price are dropped,
+then those outside [median / 1.5, median x 1.5]; the value is the average of the 5 cheapest listings left; a product needs
+at least 3 listings left (else build_market.py uses Cardmarket x 1.25). Tests: tests/py/test_build_ebay.py.
 Row: {id: [average of 5 listings, number of listings kept]}.
 """
 import json
@@ -41,6 +42,7 @@ def me_codes(t):
     return {m.group(1).lstrip('0') + ('.5' if m.group(2) else '') for m in ME_RE.finditer(t)}
 
 
+MULTI = re.compile(r'\bx\s?[2-9]\b|\b[2-9]\s?x\b|\b[2-9] (bundles?|coffrets?|etbs?|displays?|upcs?)\b')
 SET_NAMES = []   # every set name of the catalogue, folded (main); a title naming another set is another product
 # Other product types a listing must NOT be when we price this category (a "Booster Célébrations" search also returns
 # coffrets, ETB and displays that contain the word booster: they pulled the median up).
@@ -187,6 +189,8 @@ def one(p, common=frozenset(), rivals=(), cm=None):
         if x.get('currency') != 'EUR' or not x.get('price') or x['price'] <= 0 or x.get('buying') == 'auction':
             continue
         if OTHER.get(p.get('c')) and re.search(r'\b(' + OTHER[p['c']] + r')\b', t):
+            continue
+        if MULTI.search(t):   # several products in one listing (x2, 2 bundles), same rule as the app (14 Dec 2026)
             continue
         if 'Célébrations' in (p.get('s') or '') and ANNIV30.search(t):
             continue
