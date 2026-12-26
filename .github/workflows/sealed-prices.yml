@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
+    inputs:
+      accept_changes:
+        description: "Publier même si le contrôle qualité bloque (changement de règle voulu)"
+        type: boolean
+        default: false
   # main only: the commit step pushes to main, a run started from another branch would try to replay that branch on it.
   push:
     branches: [main]
@@ -22,6 +27,10 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      # The tests of the eBay filter and of the cote (tests/py) must pass before any price is built: a broken filter
+      # pushed on main never publishes cotes.
+      - name: Tests du calcul des cotes
+        run: python3 -m unittest discover -s tests/py
       - name: Sealed catalogue
         id: catalogue
         continue-on-error: true
@@ -44,6 +53,11 @@ jobs:
         run: python3 tools/build_ebay.py
       - name: Price index
         run: python3 tools/build_market.py
+      # Coverage, day-to-day moves and freshness of the sources, compared with the committed files: summary in the run.
+      # Critical (coverage -5 %, mass moves): yesterday's index is put back before the commit.
+      - name: Contrôle qualité
+        id: quality
+        run: python3 tools/check_prices.py ${{ inputs.accept_changes && '--accept' || '' }}
       - name: Commit
         run: |
           git config user.name "github-actions"
@@ -60,7 +74,7 @@ jobs:
           done
           exit 1
       # The sources above may fail without stopping the update; say which ones did, and mark the run as failed so
-      # GitHub sends its failure e-mail (the data that could be built is already committed).
+      # GitHub sends its failure e-mail (the data that could be built is already committed). Same for a quality alert.
       - name: Report failed sources
         if: always()
         run: |
@@ -70,6 +84,10 @@ jobs:
           [ "${{ steps.gcc.outcome }}" = "failure" ] && failed="$failed GCC"
           [ "${{ steps.cardmarket.outcome }}" = "failure" ] && failed="$failed Cardmarket"
           [ "${{ steps.ebay.outcome }}" = "failure" ] && failed="$failed eBay"
+          case "${{ steps.quality.outputs.status }}" in
+            alert) failed="$failed (contrôle-qualité : source non reconstruite)" ;;
+            critical) failed="$failed (contrôle-qualité : cotes bloquées, index d'hier gardé)" ;;
+          esac
           if [ -n "$failed" ]; then
             echo "Sources en échec :$failed" >> "$GITHUB_STEP_SUMMARY"
             echo "::error::Sources en échec :$failed"
