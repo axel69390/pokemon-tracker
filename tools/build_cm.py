@@ -6,10 +6,10 @@ Cardmarket publishes its price guide and product catalogue for download (public,
   https://downloads.s3.cardmarket.com/productCatalog/productList/products_nonsingles_6.json   (sealed products)
 Products there carry English names only, so our catalogue (TCGplayer ids, English names on tcgcsv.com) is matched by
 normalised name. A product is only matched when exactly one Cardmarket product has that name: a wrong match is worse
-than no match. Row: [trend, avg7, avg30, low, cardmarketId]. The prices cover every language (the public guide has no
+than no match. Row: [trend, avg7, avg30, low, cardmarketId, average price]. The prices cover every language (the public guide has no
 language split), which the app says.
 
-Run daily by .github/workflows/sealed-prices.yml (after build_prices.py). Never fails the workflow: no file, no Cardmarket.
+Run daily by .github/workflows/sealed-prices.yml (after build_gcc.py). Never fails the workflow: no file, no Cardmarket.
 """
 import json
 import re

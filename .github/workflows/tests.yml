@@ -1,0 +1,29 @@
+name: Tests des cotes
+# Anti-regression tests of the eBay listing filter and of the cote (tests/README.md): the app (assets/js/ebay.js) and
+# the nightly build (tools/build_ebay.py, build_market.py, check_prices.py). A known issue is reported, not blocking.
+on:
+  push:
+    paths:
+      - 'assets/js/**'
+      - 'tools/**'
+      - 'tests/**'
+      - '.github/workflows/tests.yml'
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Vérifier la syntaxe JavaScript
+        run: for f in $(find assets/js -name '*.js'); do node --check "$f" || exit 1; done
+      - name: Tests de l'app (assets/js/ebay.js)
+        run: node --test tests/js/*.test.mjs
+      - name: Tests du calcul de nuit (tools/)
+        run: python3 -m unittest discover -s tests/py -v
