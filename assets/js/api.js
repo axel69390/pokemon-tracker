@@ -1,6 +1,6 @@
 // External data: personal server (Node-RED API v2) and public catalogues (TCGdex).
-import { settings } from './settings.js?v=2.4.10-202612170611';
-import { asset } from './edition.js?v=2.4.10-202612170611';
+import { settings } from './settings.js?v=2.4.10-202612301803';
+import { asset } from './edition.js?v=2.4.10-202612301803';
 
 /* ---------- Personal server ---------- */
 export class ServerError extends Error {
